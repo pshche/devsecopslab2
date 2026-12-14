@@ -1,0 +1,9 @@
+body { font-family: Arial, sans-serif; margin: 0; color: #28251d; background: #f7f6f2; }
+header { display: flex; justify-content: space-between; padding: 12px 24px; background: #01696f; }
+header a, header span { color: #fff; margin-left: 16px; text-decoration: none; }
+.logo { font-weight: bold; margin-left: 0; }
+main { max-width: 720px; margin: 24px auto; padding: 0 16px; }
+form label { display: block; margin: 8px 0; }
+input, textarea { width: 100%; padding: 6px; box-sizing: border-box; }
+.error { color: #a12c7b; }
+.notes li { margin-bottom: 12px; }

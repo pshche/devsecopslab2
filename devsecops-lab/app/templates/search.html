@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Поиск заметок</h1>
+<form method="get" action="/search">
+  <input type="text" name="q" value="{{ query }}" placeholder="Название заметки">
+  <button type="submit">Найти</button>
+</form>
+{% if query %}
+<p>Результаты по запросу: {{ query|safe }}</p>
+<ul class="notes">
+  {% for note in notes %}
+  <li><a href="/notes/{{ note.id }}">{{ note.title }}</a></li>
+  {% else %}
+  <li>Ничего не найдено.</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

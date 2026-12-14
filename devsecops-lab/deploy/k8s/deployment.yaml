@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes
+  namespace: notes
+  labels:
+    app: notes
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notes
+  template:
+    metadata:
+      labels:
+        app: notes
+    spec:
+      containers:
+        - name: notes
+          image: localhost:5000/devsecops-lab:latest
+          ports:
+            - containerPort: 8000
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+          env:
+            - name: NOTES_SECRET_KEY
+              value: "notes-dev-secret-2026"

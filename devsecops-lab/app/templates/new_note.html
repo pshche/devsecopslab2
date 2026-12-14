@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Новая заметка</h1>
+<form method="post" action="/notes">
+  <label>Заголовок <input type="text" name="title" required></label>
+  <label>Текст <textarea name="body" rows="6" required></textarea></label>
+  <label><input type="checkbox" name="is_public" value="true" checked> Публичная</label>
+  <button type="submit">Сохранить</button>
+</form>
+{% endblock %}
