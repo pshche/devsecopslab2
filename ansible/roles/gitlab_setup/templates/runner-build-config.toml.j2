@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+# Build-раннер: executor docker, сеть devsecops-lab, доступ к docker.sock хоста.
+# Теги, protected-статус и run_untagged заданы на сервере GitLab
+# (POST /user/runners), здесь их указывать нельзя.
+
+concurrent = 1
+check_interval = 30
+log_level = "info"
+
+[[runners]]
+  strict_check_interval = true
+  name = "lab-runner-build"
+  url = "{{ runner_server_url }}"
+  token = "{{ runner_build_token }}"
+  executor = "docker"
+  [runners.docker]
+    image = "alpine:3.20"
+    privileged = false
+    network_mode = "devsecops-lab"
+    volumes = [
+      "/cache",
+      "/var/run/docker.sock:/var/run/docker.sock",
+    ]
+    pull_policy = ["if-not-present"]
+  [runners.cache]
+    Type = "local"

@@ -1,0 +1,15 @@
+gitlab:
+  ce:       "gitlab/gitlab-ce:19.4.10-ce.0"
+  runner:   "gitlab/gitlab-runner:alpine-v19.4.0"
+registry:   "registry:3"
+dtrack:
+  apiserver: "dependencytrack/apiserver:4.14.2"
+  frontend:  "dependencytrack/frontend:4.14.2"
+gitleaks:   "8.30.x"
+semgrep:    "1.180.x"
+cdxgen:     "13.x"
+trivy:      "0.75.x"
+cosign:     "2.6.x"
+crane:      "v0.20.2"
+opa:        "1.21.x"
+zap:        "ghcr.io/zaproxy/zaproxy:stable"

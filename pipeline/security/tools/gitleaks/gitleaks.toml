@@ -1,0 +1,10 @@
+title = "devsecops-lab gitleaks"
+[extend]
+useDefault = true
+[allowlist]
+description = "lab allowlist"
+paths = [
+  '''tests/fixtures/.*''',
+  '''docs/.*\.md''',
+]
+regexes = ['''REPLACE_WITH_.*''']

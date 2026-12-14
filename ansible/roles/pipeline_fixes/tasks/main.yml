@@ -1,0 +1,62 @@
+---
+# Клонирует репозиторий, копирует файлы пайплайна, коммитит и пушит.
+# mode: preserve не работает для каталогов — используем явные octal-режимы
+# и отдельный chmod +x для shell-скриптов.
+
+- name: Клонировать репозиторий devsecops-lab
+  ansible.builtin.git:
+    repo: "http://oauth2:{{ gitlab_admin_token }}@gitlab.local:8080/{{ gitlab_project }}.git"
+    dest: "/tmp/devsecops-lab"
+    version: main
+    force: true
+    accept_hostkey: true
+
+- name: Скопировать корневые файлы пайплайна
+  ansible.builtin.copy:
+    src: "{{ pipeline_dir }}/{{ item }}"
+    dest: "/tmp/devsecops-lab/{{ item }}"
+    mode: "0644"
+  loop:
+    - ".gitlab-ci.yml"
+    - ".pre-commit-config.yaml"
+
+- name: Скопировать ci/ (дерево)
+  ansible.builtin.copy:
+    src: "{{ pipeline_dir }}/ci/"
+    dest: "/tmp/devsecops-lab/ci/"
+    directory_mode: "0755"
+    mode: "0644"
+
+- name: Скопировать security/ (дерево)
+  ansible.builtin.copy:
+    src: "{{ pipeline_dir }}/security/"
+    dest: "/tmp/devsecops-lab/security/"
+    directory_mode: "0755"
+    mode: "0644"
+
+- name: Скопировать docs/ (дерево)
+  ansible.builtin.copy:
+    src: "{{ pipeline_dir }}/docs/"
+    dest: "/tmp/devsecops-lab/docs/"
+    directory_mode: "0755"
+    mode: "0644"
+
+- name: chmod +x для shell-скриптов
+  ansible.builtin.shell: |
+    find /tmp/devsecops-lab/ci/scripts -name "*.sh" -exec chmod +x {} +
+
+- name: Закоммитить и запушить (только если есть изменения)
+  ansible.builtin.shell: |
+    cd /tmp/devsecops-lab
+    git config user.email "ansible@local"
+    git config user.name "Ansible"
+    git add -A
+    if git diff --cached --quiet; then
+      echo "NO_CHANGES"
+    else
+      git commit -m "feat: hardened pipeline"
+      git push origin main
+      echo "PUSHED"
+    fi
+  register: push_result
+  changed_when: "'PUSHED' in push_result.stdout"

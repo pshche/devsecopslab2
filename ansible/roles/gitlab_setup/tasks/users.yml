@@ -1,0 +1,159 @@
+---
+# Создаёт developer и appsec. Идемпотентно.
+# no_log убран — чтобы видеть причину 400 при отладке.
+
+# ── developer ────────────────────────────────────────────────────
+
+- name: Найти пользователя developer
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/users?username=developer"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: users_developer
+
+- name: Создать пользователя developer
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/users"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: json
+    body:
+      name: "Developer User"
+      username: "developer"
+      email: "developer@example.local"
+      password: "{{ gitlab_developer_password }}"
+      skip_confirmation: true
+      access_level: 30
+    status_code: [201, 400]
+  register: create_developer
+  when: users_developer.json | length == 0
+
+- name: Ответ API при создании developer
+  ansible.builtin.debug:
+    var: create_developer.json
+  when: users_developer.json | length == 0
+
+- name: Перечитать developer (получить id)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/users?username=developer"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: users_developer_final
+
+- name: developer должен существовать
+  ansible.builtin.fail:
+    msg: "developer не создан и не найден: {{ create_developer.json | default('unknown') }}"
+  when: users_developer_final.json | length == 0
+
+- name: Запомнить developer_id
+  ansible.builtin.set_fact:
+    developer_id: "{{ users_developer_final.json[0].id }}"
+
+- name: developer готов
+  ansible.builtin.debug:
+    msg: "developer id={{ developer_id }}"
+
+# ── appsec ───────────────────────────────────────────────────────
+
+- name: Найти пользователя appsec
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/users?username=appsec"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: users_appsec
+
+- name: Создать пользователя appsec
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/users"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: json
+    body:
+      name: "AppSec User"
+      username: "appsec"
+      email: "appsec@example.local"
+      password: "{{ gitlab_appsec_password }}"
+      skip_confirmation: true
+      access_level: 40
+    status_code: [201, 400]
+  register: create_appsec
+  when: users_appsec.json | length == 0
+
+- name: Ответ API при создании appsec
+  ansible.builtin.debug:
+    var: create_appsec.json
+  when: users_appsec.json | length == 0
+
+- name: Перечитать appsec (получить id)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/users?username=appsec"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: users_appsec_final
+
+- name: appsec должен существовать
+  ansible.builtin.fail:
+    msg: "appsec не создан и не найден: {{ create_appsec.json | default('unknown') }}"
+  when: users_appsec_final.json | length == 0
+
+- name: Запомнить appsec_id
+  ansible.builtin.set_fact:
+    appsec_id: "{{ users_appsec_final.json[0].id }}"
+
+- name: appsec готов
+  ansible.builtin.debug:
+    msg: "appsec id={{ appsec_id }}"
+
+# ── Членство в проекте ───────────────────────────────────────────
+
+- name: Добавить developer в проект (access_level=30)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/members"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      user_id: "{{ developer_id }}"
+      access_level: "30"
+    status_code: [201, 409]
+
+- name: Обновить access_level developer
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/members/{{ developer_id }}"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: PUT
+    body_format: form-urlencoded
+    body:
+      access_level: "30"
+    status_code: [200]
+
+- name: Добавить appsec в проект (access_level=40)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/members"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      user_id: "{{ appsec_id }}"
+      access_level: "40"
+    status_code: [201, 409]
+
+- name: Обновить access_level appsec
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/members/{{ appsec_id }}"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: PUT
+    body_format: form-urlencoded
+    body:
+      access_level: "40"
+    status_code: [200]

@@ -1,0 +1,7 @@
+rules:
+  - id: jinja2-autoescape-false
+    languages: [python]
+    severity: ERROR
+    message: Jinja2 autoescape=False
+    patterns:
+      - pattern: jinja2.Environment(..., autoescape=False, ...)

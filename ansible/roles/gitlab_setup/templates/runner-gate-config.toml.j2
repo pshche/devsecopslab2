@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+# Gate-раннер: protected, без docker.sock, сеть devsecops-lab.
+
+concurrent = 1
+check_interval = 15
+log_level = "info"
+
+[[runners]]
+  strict_check_interval = true
+  name = "lab-runner-gate"
+  url = "{{ runner_server_url }}"
+  token = "{{ runner_gate_token }}"
+  executor = "docker"
+  [runners.docker]
+    image = "alpine:3.20"
+    privileged = false
+    network_mode = "devsecops-lab"
+    volumes = ["/cache"]
+    pull_policy = ["if-not-present"]
+    extra_hosts = ["gitlab.local:{{ gitlab_ip }}"]
+  [runners.cache]
+    Type = "local"

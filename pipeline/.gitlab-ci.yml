@@ -1,0 +1,44 @@
+variables:
+  CI_REGISTRY: "lab-registry:5000"
+  CI_REGISTRY_IMAGE: "lab-registry:5000/devsecops/devsecops-lab"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+
+stages:
+  - secrets
+  - sast
+  - sbom
+  - sca
+  - iac
+  - build
+  - image_scan
+  - registry_admit
+  - sign
+  - verify
+  - deploy
+  - dast
+  - aggregate
+  - gate1_opa
+  - gate2_external
+  - release
+
+include:
+  - local: ci/security/secrets.yml
+  - local: ci/security/sast.yml
+  - local: ci/security/semgrep-test.yml
+  - local: ci/security/sbom.yml
+  - local: ci/security/sca.yml
+  - local: ci/security/iac.yml
+  - local: ci/security/build.yml
+  - local: ci/security/image.yml
+  - local: ci/security/registry.yml
+  - local: ci/security/sign.yml
+  - local: ci/security/verify.yml
+  - local: ci/security/deploy.yml
+  - local: ci/security/dast.yml
+  - local: ci/security/aggregate.yml
+  - local: ci/security/gate1.yml
+  - local: ci/security/policy-test.yml
+  - local: ci/security/gate2.yml
+  - local: ci/security/release.yml
+  - local: ci/security/cleanup.yml

@@ -1,0 +1,5 @@
+rules:
+  - p/ci
+  - security/tools/semgrep/rules/fastapi-cookie-no-httponly.yaml
+  - security/tools/semgrep/rules/fastapi-cookie-no-secure.yaml
+  - security/tools/semgrep/rules/jinja2-autoescape-false.yaml

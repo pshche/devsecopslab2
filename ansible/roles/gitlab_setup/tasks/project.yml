@@ -1,0 +1,97 @@
+---
+# Создаёт группу devsecops и проект devsecops-lab, если их нет.
+
+# ── 1. Группа devsecops ──────────────────────────────────────────
+
+- name: Получить группу devsecops
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/groups/devsecops"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+    status_code: [200, 404]
+  register: group_info
+
+- name: Создать группу devsecops
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/groups"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: json
+    body:
+      name: "devsecops"
+      path: "devsecops"
+      visibility: "private"
+    status_code: 201
+  register: group_created
+  when: group_info.status == 404
+
+- name: Запомнить group_id
+  ansible.builtin.set_fact:
+    gitlab_group_id: "{{ group_created.json.id if group_info.status == 404 else group_info.json.id }}"
+
+- name: Группа готова
+  ansible.builtin.debug:
+    msg: "group devsecops = id {{ gitlab_group_id }}"
+
+# ── 2. Проект devsecops-lab — поиск через search в URL ───────────
+
+- name: Найти проект devsecops-lab
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects?search=devsecops-lab&search_namespaces=true&per_page=100"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: project_search
+
+- name: Найденные проекты (для отладки)
+  ansible.builtin.debug:
+    msg: "{{ project_search.json | map(attribute='path_with_namespace') | list }}"
+
+- name: Вычислить project_id, если проект уже существует
+  ansible.builtin.set_fact:
+    gitlab_project_id: "{{ (project_search.json | selectattr('path_with_namespace', 'equalto', gitlab_project) | list | first).id }}"
+  when: (project_search.json | selectattr('path_with_namespace', 'equalto', gitlab_project) | list | length) > 0
+
+- name: Создать проект devsecops-lab (если не найден)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: json
+    body:
+      name: "devsecops-lab"
+      path: "devsecops-lab"
+      namespace_id: "{{ gitlab_group_id }}"
+      visibility: "private"
+      initialize_with_readme: true
+      default_branch: "main"
+    status_code: 201
+  register: project_created
+  when: gitlab_project_id is not defined
+
+- name: Запомнить id созданного проекта
+  ansible.builtin.set_fact:
+    gitlab_project_id: "{{ project_created.json.id }}"
+  when: gitlab_project_id is not defined
+
+- name: Проект готов
+  ansible.builtin.debug:
+    msg: "project devsecops/devsecops-lab = id {{ gitlab_project_id }}"
+
+# ── 3. Дождаться ветки main ──────────────────────────────────────
+
+- name: Подождать готовности ветки main
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/repository/branches/main"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+    status_code: [200, 404]
+  register: main_branch
+  until: main_branch.status == 200
+  retries: 24
+  delay: 5
+  changed_when: false

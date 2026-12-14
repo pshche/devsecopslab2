@@ -1,0 +1,21 @@
+trivy-image:
+  stage: image_scan
+  image:
+    name: aquasec/trivy:0.75.0
+    entrypoint: [""]
+  timeout: 15m
+  needs:
+    - job: build-image
+      artifacts: true
+      optional: true
+  script:
+    - ci/scripts/scan-image.sh
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - artifacts/image/trivy.json
+      - artifacts/image/sbom-cyclonedx.json
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG

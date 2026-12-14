@@ -1,0 +1,21 @@
+# URL и API GitLab
+gitlab_url: "http://gitlab.local:8080"
+gitlab_api_url: "{{ gitlab_url }}/api/v4"
+gitlab_admin_token: "{{ lookup('env', 'GITLAB_ADMIN_TOKEN') }}"
+gitlab_project: "devsecops/devsecops-lab"
+
+# Dependency-Track
+dtrack_api_key: "{{ lookup('env', 'DTRACK_API_KEY') }}"
+dtrack_url: "http://127.0.0.1:8082"
+
+# Gate-2 токены (должны совпадать с terraform variables)
+gate2_token_mr: "{{ lookup('env', 'GATE2_TOKEN_MR') }}"
+gate2_token_release: "{{ lookup('env', 'GATE2_TOKEN_RELEASE') }}"
+gate2_url: "http://127.0.0.1:8090"
+
+# Путь к файлам пайплайна в этом репозитории
+pipeline_dir: "{{ playbook_dir }}/../pipeline"
+
+# Пароли пользователей
+gitlab_developer_password: "{{ lookup('env', 'GITLAB_DEVELOPER_PASSWORD') }}"
+gitlab_appsec_password:    "{{ lookup('env', 'GITLAB_APPSEC_PASSWORD') }}"

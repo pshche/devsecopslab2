@@ -1,0 +1,1 @@
+{"mode":"merge_request","findings":[{"category":"sast","severity":"weird","rule_id":"r","location":"a:1","status":"new","fingerprint":"f3","fix_available":true}],"coverage":{"missing":[]},"expected":"fail"}

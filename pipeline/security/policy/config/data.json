@@ -1,0 +1,19 @@
+{
+  "merge_request": {
+    "secrets": {"block_at":"low","only_new":true,"fix_available":"manual_review"},
+    "sast":    {"block_at":"critical","only_new":true,"fix_available":"manual_review"},
+    "sca":     {"block_at":"high","only_new":true,"fix_available":"manual_review"},
+    "iac":     {"block_at":"high","only_new":true,"fix_available":"manual_review"},
+    "image":   {"block_at":"critical","only_new":true,"fix_available":"manual_review"},
+    "dast":    {"block_at":"high","only_new":true,"fix_available":"manual_review"}
+  },
+  "release": {
+    "secrets": {"block_at":"low","only_new":false,"fix_available":"fail"},
+    "sast":    {"block_at":"high","only_new":false,"fix_available":"fail"},
+    "sca":     {"block_at":"high","only_new":false,"fix_available":"fail"},
+    "iac":     {"block_at":"high","only_new":false,"fix_available":"fail"},
+    "image":   {"block_at":"critical","only_new":false,"fix_available":"fail"},
+    "dast":    {"block_at":"high","only_new":false,"fix_available":"fail"}
+  },
+  "exception_limits_days": {"critical":14,"high":30,"medium":90,"low":180,"info":180}
+}

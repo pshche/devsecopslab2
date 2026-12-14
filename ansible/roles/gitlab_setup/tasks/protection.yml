@@ -1,0 +1,90 @@
+---
+# Защита main, защита тегов v*, требование успешного пайплайна для MR.
+# Идемпотентно через DELETE + POST (GitLab не поддерживает PATCH на wildcard-теги).
+
+# ── Protected branch: main ───────────────────────────────────────
+
+- name: Проверить protected branch main
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/protected_branches/main"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+    status_code: [200, 404]
+  register: pb_main
+
+- name: Защитить main (создать)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/protected_branches"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      name: "main"
+      push_access_level: "0"
+      merge_access_level: "40"
+      allow_force_push: "false"
+    status_code: 201
+  when: pb_main.status == 404
+
+- name: Обновить защиту main
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/protected_branches/main"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: PATCH
+    body_format: form-urlencoded
+    body:
+      push_access_level: "0"
+      merge_access_level: "40"
+      allow_force_push: "false"
+    status_code: 200
+  when: pb_main.status == 200
+
+# ── Protected tags: v* (DELETE + POST) ───────────────────────────
+
+- name: Проверить protected tag v*
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/protected_tags/v%2A"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+    status_code: [200, 404]
+  register: pt_v
+
+- name: Удалить старый protected tag v* (если есть)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/protected_tags/v%2A"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: DELETE
+    status_code: [204, 404]
+  when: pt_v.status == 200
+
+- name: Защитить v* заново (create_access_level=Maintainer)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/protected_tags"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      name: "v*"
+      create_access_level: "40"
+    status_code: 201
+
+# ── Настройки проекта ─────────────────────────────────────────────
+
+- name: Включить требование успешного пайплайна для MR
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: PUT
+    body_format: form-urlencoded
+    body:
+      only_allow_merge_if_pipeline_succeeds: "true"
+      only_allow_merge_if_all_discussions_are_resolved: "true"
+      remove_source_branch_after_merge: "true"
+    status_code: 200

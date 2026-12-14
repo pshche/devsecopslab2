@@ -1,0 +1,1 @@
+{"mode":"merge_request","findings":[{"category":"sast","severity":"critical","rule_id":"r","location":"a:1","status":"new","fingerprint":"f1","fix_available":true}],"coverage":{"missing":[]},"expected":"fail"}

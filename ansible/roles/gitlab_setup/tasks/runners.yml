@@ -1,0 +1,138 @@
+---
+# Полностью управляемый провижининг двух instance runners:
+#   1) Удаляем lab-runner-* через API.
+#   2) Создаём заново через POST /user/runners — получаем свежий token.
+#   3) Рендерим config.toml локально через template.
+#   4) docker cp в контейнер.
+#   5) docker restart.
+#   6) Проверяем, что runner online через API.
+#
+# Без `gitlab-runner register`: с auth-token (glrt-) он запрещает
+# --tag-list, --run-untagged, --access-level, --locked.
+# Все эти параметры уже заданы на сервере через POST /user/runners.
+- name: Получить IP GitLab в сети devsecops-lab
+  ansible.builtin.shell: |
+    docker inspect lab-gitlab --format '{{ "{{" }}(index .NetworkSettings.Networks "devsecops-lab").IPAddress{{ "}}" }}'
+  register: gitlab_ip_result
+  changed_when: false
+
+- name: Запомнить gitlab_ip
+  ansible.builtin.set_fact:
+    gitlab_ip: "{{ gitlab_ip_result.stdout }}"
+    
+- name: Получить список всех instance runners
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/runners/all?type=instance_type&per_page=100"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: runners_all
+
+- name: Удалить lab-runner-build/gate (для пересоздания с новым токеном)
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/runners/{{ item.id }}"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: DELETE
+    status_code: [204, 404]
+  loop: "{{ runners_all.json | selectattr('description', 'match', '^lab-runner-') | list }}"
+  loop_control:
+    label: "{{ item.description }}"
+
+# ── build runner ─────────────────────────────────────────────────
+
+- name: Создать build runner через POST /user/runners
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/user/runners"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: json
+    body:
+      runner_type: "instance_type"
+      description: "lab-runner-build"
+      tag_list: "docker"
+      run_untagged: true
+      locked: false
+      access_level: "not_protected"
+    status_code: 201
+  register: runner_build
+  no_log: true
+
+- name: Сгенерировать config.toml для build-раннера
+  ansible.builtin.template:
+    src: runner-build-config.toml.j2
+    dest: "/tmp/lab-runner-build-config.toml"
+    mode: "0644"
+  vars:
+    gitlab_ip: "{{ gitlab_ip }}"
+    runner_build_token: "{{ runner_build.json.token }}"
+    runner_server_url: "http://lab-gitlab/"
+
+- name: Скопировать config.toml в контейнер build
+  ansible.builtin.command:
+    cmd: docker cp /tmp/lab-runner-build-config.toml lab-runner-build:/etc/gitlab-runner/config.toml
+
+- name: Перезапустить build-раннер
+  ansible.builtin.command:
+    cmd: docker restart lab-runner-build
+
+# ── gate runner ──────────────────────────────────────────────────
+
+- name: Создать gate runner через POST /user/runners
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/user/runners"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: POST
+    body_format: json
+    body:
+      runner_type: "instance_type"
+      description: "lab-runner-gate"
+      tag_list: "gate"
+      run_untagged: false
+      locked: false
+      access_level: "ref_protected"
+    status_code: 201
+  register: runner_gate
+  no_log: true
+
+- name: Сгенерировать config.toml для gate-раннера
+  ansible.builtin.template:
+    src: runner-gate-config.toml.j2
+    dest: "/tmp/lab-runner-gate-config.toml"
+    mode: "0644"
+  vars:
+    gitlab_ip: "{{ gitlab_ip }}"
+    runner_gate_token: "{{ runner_gate.json.token }}"
+    runner_server_url: "http://lab-gitlab/"
+
+- name: Скопировать config.toml в контейнер gate
+  ansible.builtin.command:
+    cmd: docker cp /tmp/lab-runner-gate-config.toml lab-runner-gate:/etc/gitlab-runner/config.toml
+
+- name: Перезапустить gate-раннер
+  ansible.builtin.command:
+    cmd: docker restart lab-runner-gate
+
+# ── проверка ─────────────────────────────────────────────────────
+
+- name: Подождать, пока оба раннера выйдут online
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/runners/all?type=instance_type&per_page=100"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: runners_state
+  until:
+    - (runners_state.json | selectattr('description', 'equalto', 'lab-runner-build') | list | first).status == 'online'
+    - (runners_state.json | selectattr('description', 'equalto', 'lab-runner-gate')  | list | first).status == 'online'
+  retries: 30
+  delay: 2
+  changed_when: false
+
+- name: Раннеры зарегистрированы и online
+  ansible.builtin.debug:
+    msg:
+      - "build runner id={{ runner_build.json.id }}  (online)"
+      - "gate runner  id={{ runner_gate.json.id }}  (online)"

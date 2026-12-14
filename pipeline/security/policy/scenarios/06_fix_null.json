@@ -1,0 +1,1 @@
+{"mode":"merge_request","findings":[{"category":"sca","severity":"critical","rule_id":"c","location":"p@1","status":"new","fingerprint":"f2","fix_available":null}],"coverage":{"missing":[]},"expected":"manual_review"}

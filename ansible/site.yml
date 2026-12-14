@@ -1,0 +1,7 @@
+---
+- name: Настройка GitLab и файлов пайплайна
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - gitlab_setup
+    - pipeline_fixes

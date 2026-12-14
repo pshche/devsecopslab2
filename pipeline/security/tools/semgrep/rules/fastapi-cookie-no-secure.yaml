@@ -1,0 +1,8 @@
+rules:
+  - id: fastapi-cookie-no-secure
+    languages: [python]
+    severity: WARNING
+    message: Cookie without secure=True
+    patterns:
+      - pattern: $R.set_cookie(...)
+      - pattern-not: $R.set_cookie(..., secure=True, ...)

@@ -1,0 +1,6 @@
+---
+- import_tasks: project.yml
+- import_tasks: users.yml
+- import_tasks: runners.yml
+- import_tasks: variables.yml
+- import_tasks: protection.yml

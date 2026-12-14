@@ -1,0 +1,34 @@
+---
+# CI/CD переменные проекта. Используем POST (создать) или PUT (обновить).
+
+- name: Получить список существующих переменных проекта
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/variables?per_page=100"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: GET
+  register: project_vars
+
+- name: Создать или обновить переменные проекта
+  ansible.builtin.uri:
+    url: "{{ gitlab_api_url }}/projects/{{ gitlab_project_id }}/variables{{ '/' + item.key if item.key in (project_vars.json | map(attribute='key') | list) else '' }}"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_admin_token }}"
+    method: "{{ 'PUT' if item.key in (project_vars.json | map(attribute='key') | list) else 'POST' }}"
+    body_format: form-urlencoded
+    body:
+      key: "{{ item.key }}"
+      value: "{{ item.value }}"
+      masked: "{{ 'true' if item.masked else 'false' }}"
+      protected: "{{ 'true' if item.protected else 'false' }}"
+      variable_type: "env_var"
+    status_code: [200, 201]
+  loop:
+    - { key: "DT_API_KEY",          value: "{{ dtrack_api_key }}",      masked: true,  protected: true }
+    - { key: "DT_URL",              value: "{{ dtrack_url }}",          masked: false, protected: false }
+    - { key: "GATE2_TOKEN_MR",      value: "{{ gate2_token_mr }}",      masked: true,  protected: true }
+    - { key: "GATE2_TOKEN_RELEASE", value: "{{ gate2_token_release }}", masked: true,  protected: true }
+    - { key: "GATE2_URL",           value: "{{ gate2_url }}",           masked: false, protected: false }
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true

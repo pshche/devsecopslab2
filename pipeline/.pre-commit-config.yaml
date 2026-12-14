@@ -1,0 +1,6 @@
+# Gitleaks до коммита — единственное место, где находка валит процесс.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks

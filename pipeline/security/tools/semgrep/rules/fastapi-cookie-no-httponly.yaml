@@ -1,0 +1,8 @@
+rules:
+  - id: fastapi-cookie-no-httponly
+    languages: [python]
+    severity: WARNING
+    message: Cookie without httponly=True
+    patterns:
+      - pattern: $R.set_cookie(...)
+      - pattern-not: $R.set_cookie(..., httponly=True, ...)

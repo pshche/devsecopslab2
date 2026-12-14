@@ -1,0 +1,37 @@
+aggregate:
+  stage: aggregate
+  image: python:3.12-slim
+  timeout: 10m
+  when: always
+  needs:
+    - job: gitleaks
+      artifacts: true
+      optional: true
+    - job: semgrep
+      artifacts: true
+      optional: true
+    - job: sca
+      artifacts: true
+      optional: true
+    - job: trivy-config
+      artifacts: true
+      optional: true
+    - job: trivy-image
+      artifacts: true
+      optional: true
+    - job: dast
+      artifacts: true
+      optional: true
+  script:
+    - ci/scripts/run-aggregate.sh
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - artifacts/normalized/
+      - artifacts/report/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "schedule"

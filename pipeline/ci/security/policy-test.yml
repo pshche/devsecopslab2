@@ -1,0 +1,26 @@
+policy-test:
+  stage: gate1_opa
+  image: alpine:3.20
+  timeout: 5m
+  before_script:
+    - apk add --no-cache jq curl
+    - curl -sSL -o /usr/local/bin/opa https://github.com/open-policy-agent/opa/releases/download/v1.21.0/opa_linux_amd64_static
+    - chmod +x /usr/local/bin/opa
+  script:
+    - opa test security/policy/ --coverage --threshold 85
+    - |
+      for f in security/policy/scenarios/*.json; do
+        name=$(basename "$f" .json)
+        expected=$(jq -r .expected "$f")
+        actual=$(opa eval \
+          --data security/policy/security.rego \
+          --data security/policy/config/data.json \
+          --data security/policy/exceptions.json \
+          --input "$f" --format raw 'data.devsecops.gate1.verdict' | tr -d '[:space:]')
+        echo "$name: expected=$expected actual=$actual"
+        [ "$actual" = "$expected" ] || { echo "FAIL $name"; exit 1; }
+      done
+  rules:
+    - changes:
+        - security/policy/**/*
+        - security/exceptions/**/*

@@ -1,0 +1,19 @@
+cosign-verify:
+  stage: verify
+  image:
+    name: gcr.io/projectsigstore/cosign:v2.6.0
+    entrypoint: [""]
+  timeout: 5m
+  needs:
+    - job: cosign-sign
+      artifacts: true
+      optional: true
+  script:
+    - ci/scripts/cosign-verify.sh
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [artifacts/signature/]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
