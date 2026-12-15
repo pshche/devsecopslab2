@@ -17,6 +17,7 @@ log_level = "info"
     image = "alpine:3.20"
     privileged = false
     network_mode = "devsecops-lab"
+    extra_hosts = ["gitlab.local:{{ gitlab_ip }}"]
     volumes = [
       "/cache",
       "/var/run/docker.sock:/var/run/docker.sock",

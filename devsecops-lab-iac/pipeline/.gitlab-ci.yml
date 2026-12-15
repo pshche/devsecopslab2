@@ -3,6 +3,7 @@ variables:
   CI_REGISTRY_IMAGE: "lab-registry:5000/devsecops/devsecops-lab"
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
+  GIT_DEPTH: 0
 
 stages:
   - secrets

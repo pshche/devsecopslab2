@@ -2,7 +2,7 @@
 semgrep-test:
   stage: sast
   image:
-    name: semgrep/semgrep:1.180.0
+    name: semgrep/semgrep:1.142.0
     entrypoint: [""]
   timeout: 5m
   script:

@@ -1,17 +1,15 @@
-semgrep:
-  stage: sast
+sbom:
+  stage: sbom
   image:
-    name: semgrep/semgrep:1.180.0
+    name: ghcr.io/cdxgen/cdxgen-alpine:v13
     entrypoint: [""]
   timeout: 10m
-  variables:
-    SEMGREP_CONFIG: security/tools/semgrep/semgrep.yml
   script:
-    - ci/scripts/run-semgrep.sh
+    - ci/scripts/run-cdxgen.sh
   artifacts:
     when: always
     expire_in: 30 days
-    paths: [artifacts/sast/raw.json]
+    paths: [artifacts/sbom/]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

@@ -67,7 +67,7 @@
   vars:
     gitlab_ip: "{{ gitlab_ip }}"
     runner_build_token: "{{ runner_build.json.token }}"
-    runner_server_url: "http://lab-gitlab/"
+    runner_server_url: "http://lab-gitlab:8080/"
 
 - name: Скопировать config.toml в контейнер build
   ansible.builtin.command:
@@ -105,7 +105,7 @@
   vars:
     gitlab_ip: "{{ gitlab_ip }}"
     runner_gate_token: "{{ runner_gate.json.token }}"
-    runner_server_url: "http://lab-gitlab/"
+    runner_server_url: "http://lab-gitlab:8080/"
 
 - name: Скопировать config.toml в контейнер gate
   ansible.builtin.command:

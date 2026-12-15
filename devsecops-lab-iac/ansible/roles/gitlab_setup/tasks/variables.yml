@@ -31,4 +31,4 @@
     - { key: "GATE2_URL",           value: "{{ gate2_url }}",           masked: false, protected: false }
   loop_control:
     label: "{{ item.key }}"
-  no_log: true
+  no_log: false
