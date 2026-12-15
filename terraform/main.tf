@@ -31,7 +31,7 @@ resource "docker_container" "gitlab" {
   restart  = "unless-stopped"
 
   ports {
-    internal = 80
+    internal = 8080
     external = 8080
     ip       = "127.0.0.1"
   }
@@ -54,9 +54,10 @@ resource "docker_container" "gitlab" {
     container_path = "/var/opt/gitlab"
   }
 
-  env = [
-    "GITLAB_OMNIBUS_CONFIG=external_url 'http://gitlab.local:8080'\nnginx['listen_port'] = 80\nprometheus_monitoring['enable'] = false\ngitlab_kas['enable'] = false\nregistry['enable'] = false\npuma['worker_processes'] = 2\nsidekiq['max_concurrency'] = 8\ngitlab_rails['gitlab_shell_ssh_port'] = 2222",
-  ]
+env = [
+  "GITLAB_OMNIBUS_CONFIG=external_url 'http://gitlab.local:8080'\nnginx['listen_port'] = 8080\npuma['port'] = 8081\npuma['worker_processes'] = 2\nsidekiq['max_concurrency'] = 8\nprometheus_monitoring['enable'] = false\ngitlab_kas['enable'] = false\nregistry['enable'] = false\ngitlab_rails['gitlab_shell_ssh_port'] = 2222",
+]
+
 
   networks_advanced { name = docker_network.lab.name }
 
