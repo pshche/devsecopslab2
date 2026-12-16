@@ -1,5 +1,5 @@
 policy-test:
-  stage: gate1_opa
+  stage: gate
   image: alpine:3.20
   timeout: 5m
   before_script:
@@ -7,9 +7,20 @@ policy-test:
     - curl -sSL -o /usr/local/bin/opa https://github.com/open-policy-agent/opa/releases/download/v1.21.0/opa_linux_amd64_static
     - chmod +x /usr/local/bin/opa
   script:
-    - opa test security/policy/ --coverage --threshold 85
+    # 1. Юнит-тесты Rego: явно перечисляем .rego файлы, чтобы OPA не пытался
+    #    парсить scenarios/*.json как data-документы.
+    - opa test
+        security/policy/security.rego
+        security/policy/security_test.rego
+        security/policy/admission.rego
+        security/policy/admission_test.rego
+        --coverage --threshold 85
+
+    # 2. Сухой прогон сценариев через opa eval --input
     - |
-      for f in security/policy/scenarios/*.json; do
+      FAILED=0
+      for f in security/scenarios/*.json; do
+        [ -f "$f" ] || continue
         name=$(basename "$f" .json)
         expected=$(jq -r .expected "$f")
         actual=$(opa eval \
@@ -17,10 +28,17 @@ policy-test:
           --data security/policy/config/data.json \
           --data security/policy/exceptions.json \
           --input "$f" --format raw 'data.devsecops.gate1.verdict' | tr -d '[:space:]')
-        echo "$name: expected=$expected actual=$actual"
-        [ "$actual" = "$expected" ] || { echo "FAIL $name"; exit 1; }
+        if [ "$actual" = "$expected" ]; then
+          echo "PASS $name: expected=$expected actual=$actual"
+        else
+          echo "FAIL $name: expected=$expected actual=$actual"
+          FAILED=1
+        fi
       done
+      [ "$FAILED" -eq 0 ] || exit 1
+
   rules:
     - changes:
         - security/policy/**/*
+        - security/scenarios/**/*
         - security/exceptions/**/*

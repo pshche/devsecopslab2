@@ -6,21 +6,15 @@ variables:
   GIT_DEPTH: 0
 
 stages:
-  - secrets
-  - sast
-  - sbom
-  - sca
-  - iac
-  - build
-  - image_scan
+  - scan
+  - post_scan
   - registry_admit
   - sign
   - verify
   - deploy
   - dast
   - aggregate
-  - gate1_opa
-  - gate2_external
+  - gate
   - release
 
 include:

@@ -1,5 +1,5 @@
 build-image:
-  stage: build
+  stage: scan
   image: docker:27-cli
   timeout: 15m
   tags: [docker]

@@ -9,7 +9,7 @@ semgrep scan \
   --config=security/tools/semgrep/rules/fastapi-cookie-no-httponly.yaml \
   --config=security/tools/semgrep/rules/fastapi-cookie-no-secure.yaml \
   --config=security/tools/semgrep/rules/jinja2-autoescape-false.yaml \
-  --json --output="${REPORT}" --metrics=off\
+  --json --output="${REPORT}" --metrics=off \
   .
 RC=$?
 set -e

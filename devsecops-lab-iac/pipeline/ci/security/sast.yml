@@ -1,5 +1,5 @@
 semgrep:
-  stage: sast
+  stage: scan
   image:
     name: semgrep/semgrep:1.142.0
     entrypoint: [""]

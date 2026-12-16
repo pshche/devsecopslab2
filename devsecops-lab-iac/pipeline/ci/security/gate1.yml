@@ -1,5 +1,5 @@
 gate1:
-  stage: gate1_opa
+  stage: gate
   image: alpine:3.20
   timeout: 5m
   needs:

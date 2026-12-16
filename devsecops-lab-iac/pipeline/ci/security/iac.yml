@@ -1,9 +1,11 @@
 trivy-config:
-  stage: iac
+  stage: scan
   image:
     name: aquasec/trivy:0.75.0
     entrypoint: [""]
   timeout: 10m
+  before_script:
+    - apk add --no-cache bash
   script:
     - ci/scripts/run-trivy-config.sh
   artifacts:

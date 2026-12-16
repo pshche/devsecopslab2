@@ -1,6 +1,6 @@
 # A10: alpine + jq вместо python в образе OPA.
 semgrep-test:
-  stage: sast
+  stage: scan
   image:
     name: semgrep/semgrep:1.142.0
     entrypoint: [""]

@@ -9,6 +9,8 @@ cosign-sign:
     - job: registry-admit
       artifacts: true
       optional: true
+  before_script:
+    - apk add --no-cache bash
   script:
     - ci/scripts/cosign-sign.sh
   variables:
