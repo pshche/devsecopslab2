@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: devsecops-lab
+  namespace: argocd
+spec:
+  sourceRepos:
+    - "https://gitlab.local/devsecops/devsecops-lab.git"
+  destinations:
+    - server: "https://kubernetes.default.svc"
+      namespace: "devsecops-lab"
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Secret
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+  roles:
+    - name: read-only
+      policies:
+        - p, proj:devsecops-lab:read-only, applications, get, devsecops-lab/*, allow
+      groups: [devsecops-viewers]
+    - name: sync
+      policies:
+        - p, proj:devsecops-lab:sync, applications, sync, devsecops-lab/*, allow
+      groups: [devsecops-syncers]

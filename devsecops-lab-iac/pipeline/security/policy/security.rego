@@ -23,28 +23,35 @@ coverage_gap if { some m in input.coverage.missing }
 violations contains "неполное покрытие в release" if { mode=="release"; coverage_gap }
 human_questions contains "неполное покрытие в MR" if { mode=="merge_request"; coverage_gap }
 
+# неизвестный класс проверки
 violations contains msg if {
   some f in input.findings
-  not f.category in {"secrets","sast","sca","iac","image","dast"}
-  msg := sprintf("unknown category: %s", [f.category])
+  not f.check in {"secrets","sast","sca","iac","container","dast"}
+  msg := sprintf("unknown check: %s", [f.check])
 }
+
+# неизвестная критичность
 violations contains msg if {
   some f in input.findings
   not f.severity in {"critical","high","medium","low","info"}
   msg := sprintf("unknown severity: %s", [f.severity])
 }
+
+# порог по check
 violations contains msg if {
   some f in input.findings
-  th := data.config[mode][f.category]
+  th := data.config[mode][f.check]
   th
   finding_relevant(f, th)
   severity_rank[f.severity] >= severity_rank[th.block_at]
   not valid_exception(f)
-  msg := sprintf("%s: %s %s >= %s (%s)", [f.category,f.severity,f.rule_id,th.block_at,f.location])
+  msg := sprintf("%s: %s %s >= %s (%s)", [f.check,f.severity,f.rule_id,th.block_at,f.location])
 }
+
+# fix_available=null → manual_review
 human_questions contains msg if {
   some f in input.findings
-  th := data.config[mode][f.category]
+  th := data.config[mode][f.check]
   th
   finding_relevant(f, th)
   f.severity in {"critical","high"}
@@ -53,14 +60,15 @@ human_questions contains msg if {
   msg := sprintf("fix_available=null: %s %s", [f.severity,f.rule_id])
 }
 
-# Б4
+# applied_exceptions
 applied_exceptions contains exc.id if {
   some exc in data.exceptions
   some f in input.findings
   exc.fingerprint == f.fingerprint
   exception_valid(exc, f)
 }
-# Б5
+
+# warnings
 warnings contains msg if {
   mode == "merge_request"
   some f in input.findings
@@ -73,21 +81,27 @@ valid_exception(f) if {
   exc.fingerprint == f.fingerprint
   exception_valid(exc, f)
 }
+
 exception_valid(exc, f) if {
-  required_ok(exc); exc.owner != exc.approved_by
+  required_ok(exc)
+  exc.owner != exc.approved_by
   now := time.now_ns()
-  now >= parse_rfc3339_ns(exc.created); now <= parse_rfc3339_ns(exc.expires)
-  duration_ok(exc, f); f.category != "secrets"
+  now >= parse_rfc3339_ns(exc.created)
+  now <= parse_rfc3339_ns(exc.expires)
+  duration_ok(exc, f)
+  f.check != "secrets"
 }
+
 required_ok(exc) if {
   req := ["id","fingerprint","reason","owner","approved_by","ticket","created","expires"]
   every k in req { exc[k]; exc[k] != "" }
 }
-# Б7
+
 duration_ok(exc, f) if {
   lim := data.config.exception_limits_days[f.severity]
   d := (parse_rfc3339_ns(exc.expires) - parse_rfc3339_ns(exc.created)) / (86400 * 1000000000)
-  d > 0; d <= lim
+  d > 0
+  d <= lim
 }
 
 finding_relevant(f, th) if { th.only_new == true; f.status == "new" }

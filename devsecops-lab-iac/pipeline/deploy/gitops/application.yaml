@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: devsecops-lab
+  namespace: argocd
+spec:
+  project: devsecops-lab
+  source:
+    repoURL: "https://gitlab.local/devsecops/devsecops-lab.git"
+    targetRevision: "sha256:REPLACE_WITH_DIGEST"
+    path: deploy/k8s
+  destination:
+    server: "https://kubernetes.default.svc"
+    namespace: devsecops-lab

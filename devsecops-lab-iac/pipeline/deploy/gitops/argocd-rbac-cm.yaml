@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+data:
+  policy.csv: |
+    p, role:read-only, applications, get, devsecops-lab/*, allow
+    p, role:sync, applications, sync, devsecops-lab/*, allow
+    g, devsecops-viewers, role:read-only
+    g, devsecops-syncers, role:sync
