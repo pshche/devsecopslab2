@@ -7,16 +7,7 @@ policy-test:
     - curl -sSL -o /usr/local/bin/opa https://github.com/open-policy-agent/opa/releases/download/v1.21.0/opa_linux_amd64_static
     - chmod +x /usr/local/bin/opa
   script:
-    # 1. Юнит-тесты Rego: явно перечисляем .rego файлы, чтобы OPA не пытался
-    #    парсить scenarios/*.json как data-документы.
-    - opa test
-        security/policy/security.rego
-        security/policy/security_test.rego
-        security/policy/admission.rego
-        security/policy/admission_test.rego
-        --coverage --threshold 85
-
-    # 2. Сухой прогон сценариев через opa eval --input
+    - opa test security/policy/ --coverage --threshold 85
     - |
       FAILED=0
       for f in security/scenarios/*.json; do
@@ -24,9 +15,7 @@ policy-test:
         name=$(basename "$f" .json)
         expected=$(jq -r .expected "$f")
         actual=$(opa eval \
-          --data security/policy/security.rego \
-          --data security/policy/config/data.json \
-          --data security/policy/exceptions.json \
+          --data security/policy/ \
           --input "$f" --format raw 'data.devsecops.gate1.verdict' | tr -d '[:space:]')
         if [ "$actual" = "$expected" ]; then
           echo "PASS $name: expected=$expected actual=$actual"
@@ -36,7 +25,6 @@ policy-test:
         fi
       done
       [ "$FAILED" -eq 0 ] || exit 1
-
   rules:
     - changes:
         - security/policy/**/*

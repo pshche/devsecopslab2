@@ -3,7 +3,11 @@ set -euo pipefail
 if [ "${CI_PIPELINE_SOURCE:-}" = "merge_request_event" ]; then MODE="merge_request"; else MODE="release"; fi
 BUILD_ID="${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}"
 URL="${GATE2_URL:?set GATE2_URL}"
-TOKEN="${GATE2_TOKEN:?set GATE2_TOKEN}"
+if [ "${MODE}" = "merge_request" ]; then
+  TOKEN="${GATE2_TOKEN_MR:?set GATE2_TOKEN_MR}"
+else
+  TOKEN="${GATE2_TOKEN_RELEASE:?set GATE2_TOKEN_RELEASE}"
+fi
 OUT="artifacts/gate2/decision.json"; ERR="artifacts/gate2/error.txt"
 mkdir -p artifacts/gate2
 python3 - "$MODE" "$BUILD_ID" <<'PY'

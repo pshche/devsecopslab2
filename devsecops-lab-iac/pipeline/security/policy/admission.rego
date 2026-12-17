@@ -1,8 +1,6 @@
 package admission
 import rego.v1
 
-default deny := []
-
 deny contains msg if {
   some r in input.Results
   some v in r.Vulnerabilities
