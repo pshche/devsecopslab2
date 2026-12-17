@@ -9,7 +9,11 @@ TARGET="${CI_PROJECT_DIR:-$(pwd)}"
 echo "cdxgen: target=${TARGET}"
 
 set +e
-node /opt/cdxgen/bin/cdxgen.js -t python -o "${SBOM}" "${TARGET}"
+node /opt/cdxgen/bin/cdxgen.js \
+  -t python \
+  --spec-version 1.6 \
+  -o "${SBOM}" \
+  "${TARGET}"
 RC=$?
 set -e
 
@@ -29,4 +33,4 @@ if [ "${COUNT}" -eq 0 ]; then
   exit 1
 fi
 
-echo "cdxgen: SBOM OK, components=${COUNT}"
+echo "cdxgen: SBOM OK, components=${COUNT}, specVersion=$(node -e "console.log(require('./${SBOM}').specVersion)")"
