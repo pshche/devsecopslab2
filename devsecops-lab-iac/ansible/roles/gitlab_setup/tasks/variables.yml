@@ -24,10 +24,10 @@
       variable_type: "env_var"
     status_code: [200, 201]
   loop:
-    - { key: "DT_API_KEY",          value: "{{ dtrack_api_key }}",      masked: true,  protected: true }
+    - { key: "DT_API_KEY",          value: "{{ dtrack_api_key }}",      masked: true,  protected: false }
     - { key: "DT_URL",              value: "{{ dtrack_url }}",          masked: false, protected: false }
-    - { key: "GATE2_TOKEN_MR",      value: "{{ gate2_token_mr }}",      masked: true,  protected: true }
-    - { key: "GATE2_TOKEN_RELEASE", value: "{{ gate2_token_release }}", masked: true,  protected: true }
+    - { key: "GATE2_TOKEN_MR",      value: "{{ gate2_token_mr }}",      masked: true,  protected: false }
+    - { key: "GATE2_TOKEN_RELEASE", value: "{{ gate2_token_release }}", masked: true,  protected: true  }
     - { key: "GATE2_URL",           value: "{{ gate2_url }}",           masked: false, protected: false }
   loop_control:
     label: "{{ item.key }}"
