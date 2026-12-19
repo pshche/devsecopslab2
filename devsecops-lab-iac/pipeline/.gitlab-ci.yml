@@ -1,3 +1,11 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - when: never
+
 variables:
   CI_REGISTRY: "lab-registry:5000"
   CI_REGISTRY_IMAGE: "lab-registry:5000/devsecops/devsecops-lab"

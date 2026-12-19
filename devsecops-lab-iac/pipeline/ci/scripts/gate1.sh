@@ -1,40 +1,112 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 if [ "${CI_PIPELINE_SOURCE:-}" = "merge_request_event" ]; then MODE="merge_request"; else MODE="release"; fi
 INPUT="artifacts/normalized/gate-input.json"
 DECISION="artifacts/gate1/decision.json"
 LOG="artifacts/gate1/audit.log"
 mkdir -p artifacts/gate1
+
+echo "=== gate1: mode=${MODE} ==="
+
+# 1) build gate-input.json
 python3 - "$MODE" <<'PY'
 import json, pathlib, sys
-mode=sys.argv[1]
-agg=pathlib.Path("artifacts/normalized/aggregated.json")
-cov=pathlib.Path("artifacts/normalized/coverage.json")
-if not agg.is_file() or not cov.is_file(): print("no agg/cov",file=sys.stderr); sys.exit(2)
-findings=json.loads(agg.read_text()); coverage=json.loads(cov.read_text())
+mode = sys.argv[1]
+agg = pathlib.Path("artifacts/normalized/aggregated.json")
+cov = pathlib.Path("artifacts/normalized/coverage.json")
+if not agg.is_file() or not cov.is_file():
+    print("gate1: no aggregated.json or coverage.json", file=sys.stderr)
+    sys.exit(2)
+findings = json.loads(agg.read_text())
+coverage = json.loads(cov.read_text())
 pathlib.Path("artifacts/normalized/gate-input.json").write_text(
-    json.dumps({"mode":mode,"findings":findings,"coverage":coverage}))
+    json.dumps({"mode": mode, "findings": findings, "coverage": coverage})
+)
+print(f"gate1: input written, mode={mode}, findings={len(findings)}, missing={len(coverage.get('missing',[]))}")
 PY
-git fetch origin main --depth=1 >/dev/null 2>&1 || true
+
+# 2) fetch main policy — отдельно policy и exceptions
+echo "=== gate1: git fetch origin main ==="
+git fetch origin main --depth=1 2>&1 | tail -5 || echo "WARN: git fetch failed"
+echo "=== gate1: branches ==="
+git branch -a 2>&1 | head -20
+
 mkdir -p /tmp/gate1-main
-git archive origin/main security/policy security/exceptions 2>/dev/null | tar -x -C /tmp/gate1-main || true
+echo "=== gate1: archive security/policy ==="
+git archive origin/main security/policy 2>/tmp/archive-policy.err | tar -x -C /tmp/gate1-main 2>/tmp/tar-policy.err || { echo "WARN: archive security/policy failed"; cat /tmp/archive-policy.err /tmp/tar-policy.err 2>/dev/null; }
+
+echo "=== gate1: archive security/exceptions ==="
+git archive origin/main security/exceptions 2>/tmp/archive-exc.err | tar -x -C /tmp/gate1-main 2>/tmp/tar-exc.err || { echo "WARN: archive security/exceptions failed (may be missing in main)"; cat /tmp/archive-exc.err /tmp/tar-exc.err 2>/dev/null; }
+
 POLICY_DIR="/tmp/gate1-main/security/policy"
 EXC_DIR="/tmp/gate1-main/security/exceptions"
-[ -f "${POLICY_DIR}/security.rego" ] || { echo '{"verdict":"fail","errors":["no policy"]}' > "${DECISION}"; exit 2; }
+
+echo "=== gate1: files in ${POLICY_DIR} ==="
+ls -la "${POLICY_DIR}" 2>&1 || echo "(no dir)"
+echo "=== gate1: files in ${POLICY_DIR}/config ==="
+ls -la "${POLICY_DIR}/config" 2>&1 || echo "(no config dir)"
+echo "=== gate1: files in ${EXC_DIR} ==="
+ls -la "${EXC_DIR}" 2>&1 || echo "(no dir)"
+
+if [ ! -f "${POLICY_DIR}/security.rego" ]; then
+  echo "FATAL: security.rego NOT FOUND in ${POLICY_DIR}"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no policy in main"]}' > "${DECISION}"
+  exit 2
+fi
+
+# 3) collect exceptions (empty allowed)
 python3 - <<'PY'
-import glob, json, yaml
-exc=[]
+import glob, json, yaml, sys
+exc = []
 for f in sorted(glob.glob("/tmp/gate1-main/security/exceptions/*.yaml")):
-    with open(f, encoding="utf-8") as fh: exc.append(yaml.safe_load(fh))
-with open("/tmp/exceptions.json","w",encoding="utf-8") as fh: json.dump({"exceptions":exc},fh)
+    try:
+        with open(f, encoding="utf-8") as fh:
+            exc.append(yaml.safe_load(fh))
+    except Exception as e:
+        print(f"WARN: parse {f}: {e}", file=sys.stderr)
+with open("/tmp/exceptions.json", "w", encoding="utf-8") as fh:
+    json.dump({"exceptions": exc}, fh)
+print(f"gate1: exceptions loaded: {len(exc)}")
 PY
+
+# 4) run OPA
+echo "=== gate1: running opa eval ==="
 set +e
-opa eval --data "${POLICY_DIR}/security.rego" --data "${POLICY_DIR}/config/data.json" \
-  --data /tmp/exceptions.json --input "${INPUT}" --format json \
-  '{v:data.devsecops.gate1.verdict,vio:data.devsecops.gate1.violations,hq:data.devsecops.gate1.human_questions,ae:data.devsecops.gate1.applied_exceptions,w:data.devsecops.gate1.warnings,e:data.devsecops.gate1.errors}' > "${DECISION}" 2>/dev/null
+opa eval \
+  --data "${POLICY_DIR}/security.rego" \
+  --data "${POLICY_DIR}/config/data.json" \
+  --data /tmp/exceptions.json \
+  --input "${INPUT}" \
+  --format json \
+  '{v:data.devsecops.gate1.verdict,vio:data.devsecops.gate1.violations,hq:data.devsecops.gate1.human_questions,ae:data.devsecops.gate1.applied_exceptions,w:data.devsecops.gate1.warnings,e:data.devsecops.gate1.errors}' \
+  > "${DECISION}" 2>/tmp/opa-eval.err
 OPA=$?
 set -e
-[ "${OPA}" -eq 0 ] || { echo '{"verdict":"fail","errors":["opa failed"]}' > "${DECISION}"; exit 2; }
+
+if [ "${OPA}" -ne 0 ]; then
+  echo "FATAL: opa eval failed (exit ${OPA})"
+  echo "=== opa stderr ==="
+  cat /tmp/opa-eval.err
+  echo "=== decision before overwrite ==="
+  cat "${DECISION}" 2>/dev/null || true
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["opa eval failed"]}' > "${DECISION}"
+  exit 2
+fi
+
+echo "=== gate1: opa eval result ==="
+cat "${DECISION}"
+echo
+
+# 5) log
 echo "{\"ts\":\"$(date -u +%FT%TZ)\",\"mode\":\"${MODE}\",\"decision\":$(cat "${DECISION}")}" >> "${LOG}"
+
+# 6) verdict
 V=$(python3 -c "import json;print(json.load(open('${DECISION}'))['v'])")
-case "${V}" in pass) exit 0;; manual_review) exit 30;; fail) exit 1;; *) exit 2;; esac
+echo "=== gate1: verdict=${V} ==="
+case "${V}" in
+  pass) exit 0 ;;
+  manual_review) exit 30 ;;
+  fail) exit 1 ;;
+  *) echo "FATAL: unknown verdict '${V}'"; exit 2 ;;
+esac
