@@ -1,5 +1,7 @@
 dast:
   stage: dast
+  interruptible: false
+  retry: 0
   image: docker:27-cli
   timeout: 6m
   tags: [docker]

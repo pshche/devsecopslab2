@@ -1,9 +1,48 @@
+# ============================================================
+# devsecops-lab — точка входа конвейера
+# ============================================================
+#
+# Порядок стадий (10):
+#   scan         → 6 параллельно (gitleaks, semgrep, semgrep-test, sbom, trivy-config, build-image)
+#   post_scan    → 2 параллельно (sca, trivy-image)
+#   registry_admit
+#   sign         (main/tag)
+#   verify       (main/tag)
+#   deploy       (main/tag)
+#   dast         (main/tag)
+#   aggregate    (всегда)
+#   gate         → gate1 + gate2 + policy-test
+#   release      (tag)
+#
+# Плюс cleanup в .post (when: always).
+#
+# Workflow: rules запрещают branch-pipeline на feature-ветках —
+# пайплайн создаётся только на MR, main, tag, schedule, web/api.
+# Это убирает дубли и лишний шум.
+# ============================================================
+
+default:
+  timeout: 10m
+  interruptible: true
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - api_failure
+      - scheduler_failure
+  artifacts:
+    when: always
+    expire_in: 30 days
+
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG
     - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "api"
     - when: never
 
 variables:
@@ -26,22 +65,33 @@ stages:
   - release
 
 include:
+  # scan (6 parallel)
   - local: ci/security/secrets.yml
   - local: ci/security/sast.yml
   - local: ci/security/semgrep-test.yml
   - local: ci/security/sbom.yml
-  - local: ci/security/sca.yml
   - local: ci/security/iac.yml
   - local: ci/security/build.yml
+
+  # post_scan (2 parallel)
+  - local: ci/security/sca.yml
   - local: ci/security/image.yml
+
+  # registry_admit
   - local: ci/security/registry.yml
+
+  # sign / verify / deploy / dast (main + tag)
   - local: ci/security/sign.yml
   - local: ci/security/verify.yml
   - local: ci/security/deploy.yml
   - local: ci/security/dast.yml
+
+  # aggregate / gate
   - local: ci/security/aggregate.yml
   - local: ci/security/gate1.yml
   - local: ci/security/policy-test.yml
   - local: ci/security/gate2.yml
+
+  # release / cleanup
   - local: ci/security/release.yml
   - local: ci/security/cleanup.yml

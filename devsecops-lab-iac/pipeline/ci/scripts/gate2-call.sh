@@ -23,7 +23,7 @@ for f in findings:
     sev=f.get("severity")
     if sev in counts: counts[sev]+=1
     else: counts["unknown"]+=1
-    if f.get("category")=="secrets": secrets+=1
+    if f.get("check")=="secrets": secrets+=1
 payload={"build_id":bid,"gate":mode,"sha":os.environ.get("CI_COMMIT_SHA",""),
          "ref":os.environ.get("CI_COMMIT_REF_NAME",""),"counts":counts,"secrets":secrets,
          "missing_checks":coverage.get("missing",[])}

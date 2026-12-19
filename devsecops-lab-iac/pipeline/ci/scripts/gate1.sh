@@ -55,22 +55,30 @@ if [ ! -f "${POLICY_DIR}/security.rego" ]; then
   exit 2
 fi
 
+if [ ! -f "${POLICY_DIR}/config/data.json" ]; then
+  echo "FATAL: config/data.json NOT FOUND in ${POLICY_DIR}/config"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no data.json in main"]}' > "${DECISION}"
+  exit 2
+fi
+
 # 3) collect exceptions (empty allowed)
 python3 - <<'PY'
-import glob, json, yaml, sys
+import glob, json, yaml, sys, os
 exc = []
-for f in sorted(glob.glob("/tmp/gate1-main/security/exceptions/*.yaml")):
-    try:
-        with open(f, encoding="utf-8") as fh:
-            exc.append(yaml.safe_load(fh))
-    except Exception as e:
-        print(f"WARN: parse {f}: {e}", file=sys.stderr)
+exc_dir = "/tmp/gate1-main/security/exceptions"
+if os.path.isdir(exc_dir):
+    for f in sorted(glob.glob(os.path.join(exc_dir, "*.yaml"))):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                exc.append(yaml.safe_load(fh))
+        except Exception as e:
+            print(f"WARN: parse {f}: {e}", file=sys.stderr)
 with open("/tmp/exceptions.json", "w", encoding="utf-8") as fh:
     json.dump({"exceptions": exc}, fh)
 print(f"gate1: exceptions loaded: {len(exc)}")
 PY
 
-# 4) run OPA
+# 4) run OPA — КЛЮЧИ В ДВОЙНЫХ КАВЫЧКАХ (OPA 1.x strict)
 echo "=== gate1: running opa eval ==="
 set +e
 opa eval \
@@ -79,8 +87,14 @@ opa eval \
   --data /tmp/exceptions.json \
   --input "${INPUT}" \
   --format json \
-  '{v:data.devsecops.gate1.verdict,vio:data.devsecops.gate1.violations,hq:data.devsecops.gate1.human_questions,ae:data.devsecops.gate1.applied_exceptions,w:data.devsecops.gate1.warnings,e:data.devsecops.gate1.errors}' \
-  > "${DECISION}" 2>/tmp/opa-eval.err
+  '{
+    "v":   data.devsecops.gate1.verdict,
+    "vio": data.devsecops.gate1.violations,
+    "hq":  data.devsecops.gate1.human_questions,
+    "ae":  data.devsecops.gate1.applied_exceptions,
+    "w":   data.devsecops.gate1.warnings,
+    "e":   data.devsecops.gate1.errors
+  }' > "${DECISION}" 2>/tmp/opa-eval.err
 OPA=$?
 set -e
 
@@ -101,8 +115,18 @@ echo
 # 5) log
 echo "{\"ts\":\"$(date -u +%FT%TZ)\",\"mode\":\"${MODE}\",\"decision\":$(cat "${DECISION}")}" >> "${LOG}"
 
-# 6) verdict
-V=$(python3 -c "import json;print(json.load(open('${DECISION}'))['v'])")
+# 6) verdict — opa eval возвращает {"result":[{"expressions":[{"value":{...}}]}]}
+V=$(python3 -c "
+import json
+d = json.load(open('${DECISION}'))
+# OPA --format json отдаёт result[].expressions[].value
+try:
+    v = d['result'][0]['expressions'][0]['value']['v']
+except (KeyError, IndexError, TypeError):
+    # fallback — если бы decision.json был плоским
+    v = d.get('v', 'fail')
+print(v)
+")
 echo "=== gate1: verdict=${V} ==="
 case "${V}" in
   pass) exit 0 ;;

@@ -2,6 +2,7 @@ package devsecops.gate1
 import rego.v1
 
 default verdict := "fail"
+default errors := []
 
 severity_rank := {"critical":5,"high":4,"medium":3,"low":2,"info":1}
 mode := input.mode
@@ -20,7 +21,7 @@ violations contains msg if {
 }
 violations contains msg if {
   some f in input.findings
-  th := data.config[mode][f.check]
+  th := data[mode][f.check]
   th
   finding_relevant(f, th)
   severity_rank[f.severity] >= severity_rank[th.block_at]
@@ -32,7 +33,7 @@ violations contains "неполное покрытие в release" if { mode=="r
 
 human_questions contains msg if {
   some f in input.findings
-  th := data.config[mode][f.check]
+  th := data[mode][f.check]
   th
   finding_relevant(f, th)
   f.severity in {"critical","high"}
@@ -96,7 +97,7 @@ required_ok(exc) if {
   every k in req { exc[k]; exc[k] != "" }
 }
 duration_ok(exc, f) if {
-  lim := data.config.exception_limits_days[f.severity]
+  lim := data.exception_limits_days[f.severity]
   d := (time.parse_rfc3339_ns(exc.expires) - time.parse_rfc3339_ns(exc.created)) / (86400 * 1000000000)
   d > 0
   d <= lim

@@ -1,5 +1,7 @@
 deploy:
   stage: deploy
+  interruptible: false
+  retry: 0
   image: docker:27-cli
   timeout: 10m
   tags: [docker]

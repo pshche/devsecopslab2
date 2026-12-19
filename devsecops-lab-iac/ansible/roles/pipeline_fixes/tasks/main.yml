@@ -11,6 +11,17 @@
     force: true
     accept_hostkey: true
 
+- name: Удалить stale-пути в security/ перед копированием
+  ansible.builtin.file:
+    path: "/tmp/devsecops-lab/{{ item }}"
+    state: absent
+  loop:
+    - security/policy/scenarios
+    - security/policy/exceptions.json
+    - security/exceptions.json
+    - security/scenarios
+    - security/policy/exceptions
+
 - name: Скопировать корневые файлы пайплайна
   ansible.builtin.copy:
     src: "{{ pipeline_dir }}/{{ item }}"
