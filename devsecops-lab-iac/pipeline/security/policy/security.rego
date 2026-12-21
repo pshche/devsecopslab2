@@ -9,6 +9,11 @@ mode := input.mode
 valid_mode if mode in {"merge_request","release"}
 coverage_gap if { some m in input.coverage.missing }
 
+# Ground mode into a static path.
+# data[mode] would be dynamic → OPA thinks it can reach any subpath of data → recursion.
+current_config := data.merge_request if { mode == "merge_request" }
+current_config := data.release if { mode == "release" }
+
 violations contains msg if {
   some f in input.findings
   not f.check in {"secrets","sast","sca","iac","container","dast"}
@@ -21,7 +26,7 @@ violations contains msg if {
 }
 violations contains msg if {
   some f in input.findings
-  th := data[mode][f.check]
+  th := current_config[f.check]
   th
   finding_relevant(f, th)
   severity_rank[f.severity] >= severity_rank[th.block_at]
@@ -33,7 +38,7 @@ violations contains "неполное покрытие в release" if { mode=="r
 
 human_questions contains msg if {
   some f in input.findings
-  th := data[mode][f.check]
+  th := current_config[f.check]
   th
   finding_relevant(f, th)
   f.severity in {"critical","high"}

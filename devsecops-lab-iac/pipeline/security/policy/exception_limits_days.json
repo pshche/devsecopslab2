@@ -1,0 +1,7 @@
+{
+  "critical": 14,
+  "high": 30,
+  "medium": 90,
+  "low": 180,
+  "info": 180
+}

@@ -1,0 +1,32 @@
+{
+  "secrets": {
+    "block_at": "low",
+    "only_new": true,
+    "fix_available": "manual_review"
+  },
+  "sast": {
+    "block_at": "critical",
+    "only_new": true,
+    "fix_available": "manual_review"
+  },
+  "sca": {
+    "block_at": "high",
+    "only_new": true,
+    "fix_available": "manual_review"
+  },
+  "iac": {
+    "block_at": "high",
+    "only_new": true,
+    "fix_available": "manual_review"
+  },
+  "container": {
+    "block_at": "critical",
+    "only_new": true,
+    "fix_available": "manual_review"
+  },
+  "dast": {
+    "block_at": "high",
+    "only_new": true,
+    "fix_available": "manual_review"
+  }
+}

@@ -44,20 +44,31 @@ EXC_DIR="/tmp/gate1-main/security/exceptions"
 
 echo "=== gate1: files in ${POLICY_DIR} ==="
 ls -la "${POLICY_DIR}" 2>&1 || echo "(no dir)"
-echo "=== gate1: files in ${POLICY_DIR}/config ==="
-ls -la "${POLICY_DIR}/config" 2>&1 || echo "(no config dir)"
 echo "=== gate1: files in ${EXC_DIR} ==="
 ls -la "${EXC_DIR}" 2>&1 || echo "(no dir)"
 
+# --- required files check ---
 if [ ! -f "${POLICY_DIR}/security.rego" ]; then
   echo "FATAL: security.rego NOT FOUND in ${POLICY_DIR}"
   echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no policy in main"]}' > "${DECISION}"
   exit 2
 fi
 
-if [ ! -f "${POLICY_DIR}/config/data.json" ]; then
-  echo "FATAL: config/data.json NOT FOUND in ${POLICY_DIR}/config"
-  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no data.json in main"]}' > "${DECISION}"
+if [ ! -f "${POLICY_DIR}/merge_request.json" ]; then
+  echo "FATAL: merge_request.json NOT FOUND in ${POLICY_DIR}"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no merge_request.json in main"]}' > "${DECISION}"
+  exit 2
+fi
+
+if [ ! -f "${POLICY_DIR}/release.json" ]; then
+  echo "FATAL: release.json NOT FOUND in ${POLICY_DIR}"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no release.json in main"]}' > "${DECISION}"
+  exit 2
+fi
+
+if [ ! -f "${POLICY_DIR}/exception_limits_days.json" ]; then
+  echo "FATAL: exception_limits_days.json NOT FOUND in ${POLICY_DIR}"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no exception_limits_days.json in main"]}' > "${DECISION}"
   exit 2
 fi
 
@@ -82,8 +93,7 @@ PY
 echo "=== gate1: running opa eval ==="
 set +e
 opa eval \
-  --data "${POLICY_DIR}/security.rego" \
-  --data "${POLICY_DIR}/config/data.json" \
+  --data "${POLICY_DIR}/" \
   --data /tmp/exceptions.json \
   --input "${INPUT}" \
   --format json \
@@ -119,11 +129,9 @@ echo "{\"ts\":\"$(date -u +%FT%TZ)\",\"mode\":\"${MODE}\",\"decision\":$(cat "${
 V=$(python3 -c "
 import json
 d = json.load(open('${DECISION}'))
-# OPA --format json отдаёт result[].expressions[].value
 try:
     v = d['result'][0]['expressions'][0]['value']['v']
 except (KeyError, IndexError, TypeError):
-    # fallback — если бы decision.json был плоским
     v = d.get('v', 'fail')
 print(v)
 ")
