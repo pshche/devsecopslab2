@@ -54,21 +54,19 @@ if [ ! -f "${POLICY_DIR}/security.rego" ]; then
   exit 2
 fi
 
-if [ ! -f "${POLICY_DIR}/merge_request.json" ]; then
-  echo "FATAL: merge_request.json NOT FOUND in ${POLICY_DIR}"
-  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no merge_request.json in main"]}' > "${DECISION}"
+if [ ! -f "${POLICY_DIR}/merge_request/data.json" ]; then
+  echo "FATAL: merge_request/data.json NOT FOUND"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no merge_request/data.json"]}' > "${DECISION}"
   exit 2
 fi
-
-if [ ! -f "${POLICY_DIR}/release.json" ]; then
-  echo "FATAL: release.json NOT FOUND in ${POLICY_DIR}"
-  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no release.json in main"]}' > "${DECISION}"
+if [ ! -f "${POLICY_DIR}/release/data.json" ]; then
+  echo "FATAL: release/data.json NOT FOUND"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no release/data.json"]}' > "${DECISION}"
   exit 2
 fi
-
-if [ ! -f "${POLICY_DIR}/exception_limits_days.json" ]; then
-  echo "FATAL: exception_limits_days.json NOT FOUND in ${POLICY_DIR}"
-  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no exception_limits_days.json in main"]}' > "${DECISION}"
+if [ ! -f "${POLICY_DIR}/exception_limits_days/data.json" ]; then
+  echo "FATAL: exception_limits_days/data.json NOT FOUND"
+  echo '{"v":"fail","vio":[],"hq":[],"ae":[],"w":[],"e":["no exception_limits_days/data.json"]}' > "${DECISION}"
   exit 2
 fi
 
