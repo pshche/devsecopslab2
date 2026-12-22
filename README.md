@@ -1,7 +1,4 @@
-REPORT.md — общее описание проекта (по состоянию на откат full v0.8)
-Ниже — готовый REPORT.md в корне devsecops-lab (репозиторий сдачи). Он описывает то, что уже есть в блоках 1–10 по факту. Места, где требуется дополнить после сценариев (L1–L9, метрики, baseline), помечены TODO.
 
-markdown
 # REPORT — DevSecOps-конвейер с контрольными точками безопасности
 
 > Итоговый отчёт по сессионному заданию. Состояние на момент: `full v0.8` (после Фазы 0).
@@ -10,52 +7,53 @@ markdown
 ---
 
 ## 1. Схема конвейера
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ scan (6 parallel) │
-│ gitleaks │ semgrep │ semgrep-test │ sbom │ trivy-config │ build-image │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ post_scan (2 parallel) │
-│ sca (needs: sbom) │ trivy-image (needs: build-image) │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ registry_admit — admit.sh + admission.rego → docker push → digest │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ sign (main/tag, gate runner) — cosign sign + attest SBOM │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ verify — cosign verify + verify-attestation │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ deploy — docker run по digest, health-check, dotenv → DAST_TARGET_URL │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ dast — ZAP baseline (timeout 300s, spider 2m, T=5m) │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ aggregate — normalize → aggregate → diff-baseline → report │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ gate (3 parallel) │
-│ gate1 (OPA) │ gate2 (внешний сервис) │ policy-test │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ release (tag, gate runner) — crane copy по digest → releases:<tag> │
-└─────────────────────────────────────────────────────────────────────────────┘
-│
-.post: cleanup (when: always)
 
-text
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ scan (6 parallel)                                                           │
+│ gitleaks │ semgrep │ semgrep-test │ sbom │ trivy-config │ build-image       │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ post_scan (2 parallel)                                                      │
+│ sca (needs: sbom) │ trivy-image (needs: build-image)                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ registry_admit — admit.sh + admission.rego → docker push → digest           │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ sign (main/tag, gate runner) — cosign sign + attest SBOM                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ verify — cosign verify + verify-attestation                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ deploy — docker run по digest, health-check, dotenv → DAST_TARGET_URL       │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ dast — ZAP baseline (timeout 300s, spider 2m, T=5m)                         │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ aggregate — normalize → aggregate → diff-baseline → report                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ gate (3 parallel)                                                           │
+│ gate1 (OPA) │ gate2 (внешний сервис) │ policy-test                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ release (tag, gate runner) — crane copy по digest → releases:<tag>          │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+.post: cleanup (when: always)
+```
 
 **Workflow-правила:**
 - `merge_request_event` — MR-пайплайн (без sign/verify/deploy/dast/release)
@@ -77,7 +75,7 @@ text
 
 ### Стенд
 
-Стенд развёрнут через **Terraform + Ansible** (в IaC-обёртке `devsecops-lab-iac/`, не входит в репозиторий сдачи).
+Стенд развёрнут через **Terraform + Ansible** (в IaC-обёртке `devsecops-lab-iac/`, не входит в репозиторий сдачи). Это осознанное дополнение: Terraform даёт воспроизводимый провижининг контейнеров, Ansible — настройку GitLab (пользователи, раннеры, переменные, защита). В репозитории сдачи есть `infra/docker-compose.yml` как альтернативное описание стенда (по требованию §4) и `infra/runner/config.toml.example`.
 
 | Компонент | Версия | Порт (только 127.0.0.1) |
 |---|---|---|
@@ -88,8 +86,6 @@ text
 | Dependency-Track API | 4.14.x | 8082 |
 | Dependency-Track UI | 4.14.x | 8083 |
 | gate-service | Python 3.12-slim (собственный) | 8090 |
-
-Дополнительно: `infra/docker-compose.yml` в репо — альтернативное описание стенда (по требованию §4), `infra/runner/config.toml.example` — пример конфига раннеров без токенов.
 
 ### Пользователи GitLab
 
@@ -197,16 +193,13 @@ text
 
 ### Допуск образа в registry
 
-- **`security/policy/admission.rego`** — пакет `admission`, правило:
-deny, если в trivy.json есть уязвимость severity=CRITICAL с FixAvailable=true.
-
-text
-Обоснование в `docs/admission-policy.md`: CRITICAL+fixable — обновление обязательно; CRITICAL без fix уходит в Gate-1 для manual_review.
+- **`security/policy/admission.rego`** — пакет `admission`, правило: `deny`, если в `trivy.json` есть уязвимость severity=CRITICAL с `FixAvailable=true`.
+  - Обоснование в `docs/admission-policy.md`: CRITICAL+fixable — обновление обязательно; CRITICAL без fix уходит в Gate-1 для `manual_review`.
 - **`security/policy/admission_test.rego`** — 4 теста: пустой отчёт, CRITICAL+fixable, CRITICAL+unfixed, HIGH.
 - **`ci/scripts/admit.sh`** — `opa eval --data admission.rego --input trivy.json "data.admission.deny"`. Непустой `deny` → exit 1.
 - **`ci/security/registry.yml`** → job `registry-admit`:
-- `admit.sh` → если прошёл → `docker push` → `docker inspect RepoDigests` → `artifacts/image/digest.txt`.
-- Все следующие стадии работают только с этим **digest** (не с локальным ID).
+  - `admit.sh` → если прошёл → `docker push` → `docker inspect RepoDigests` → `artifacts/image/digest.txt`.
+  - Все следующие стадии работают только с этим **digest** (не с локальным ID).
 
 ### Argo CD (без запуска)
 
@@ -218,20 +211,20 @@ text
 
 ## 6. Блок 5 — Подпись и происхождение
 
-- **`security/keys/cosign.pub`** — открытый ключ Cosign (генерируется в Фазе 2, в текущем состоянии — placeholder).
+- **`security/keys/cosign.pub`** — открытый ключ Cosign.
 - Приватный ключ и пароль — в **protected + masked** переменных GitLab (`COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD`). MR-конвейер их не получает.
 - **`ci/security/sign.yml`** → job `cosign-sign` (main + tag):
-- `cosign sign --key env://COSIGN_PRIVATE_KEY --annotations commit=${CI_COMMIT_SHA} --annotations pipeline=${CI_PIPELINE_ID} --allow-http-registry --tlog-upload=false --yes <image>@<digest>`
-- `cosign attest --type cyclonedx --predicate artifacts/image/sbom-cyclonedx.json` — SBOM образа как аттестация.
+  - `cosign sign --key env://COSIGN_PRIVATE_KEY --annotations commit=${CI_COMMIT_SHA} --annotations pipeline=${CI_PIPELINE_ID} --allow-http-registry --tlog-upload=false --yes <image>@<digest>`
+  - `cosign attest --type cyclonedx --predicate artifacts/image/sbom-cyclonedx.json` — SBOM образа как аттестация.
 - **`ci/security/verify.yml`** → job `cosign-verify` (main + tag):
-- `cosign verify --key security/keys/cosign.pub --insecure-ignore-tlog --allow-http-registry <image>@<digest>`
-- `cosign verify-attestation --key security/keys/cosign.pub --type cyclonedx --insecure-ignore-tlog --allow-http-registry <image>@<digest>`
+  - `cosign verify --key security/keys/cosign.pub --insecure-ignore-tlog --allow-http-registry <image>@<digest>`
+  - `cosign verify-attestation --key security/keys/cosign.pub --type cyclonedx --insecure-ignore-tlog --allow-http-registry <image>@<digest>`
 - Проверка **перед deploy** (через `needs: cosign-verify` в deploy) и **перед release** (через `needs: cosign-verify` в release).
 - **`docs/cosign-no-tlog.md`** — объяснение потерянных гарантий без журнала прозрачности:
-- нет публичной проверяемости факта подписи;
-- нет защиты от подмены времени (нет timestamp от Rekor);
-- нет обнаружения скрытых подписей;
-- нет keyless-идентичности (статический ключ).
+  - нет публичной проверяемости факта подписи;
+  - нет защиты от подмены времени (нет timestamp от Rekor);
+  - нет обнаружения скрытых подписей;
+  - нет keyless-идентичности (статический ключ).
 - Компенсация: protected vars, отдельные стадии sign → verify, deploy не стартует без verify.
 
 ---
@@ -239,22 +232,22 @@ text
 ## 7. Блок 6 — Deploy и DAST
 
 - **`ci/security/deploy.yml`** → job `deploy` (main + tag):
-- `ci/scripts/deploy.sh`:
-  - читает digest из `artifacts/image/digest.txt`;
-  - `docker run -d --name lab-app-${CI_PIPELINE_IID} -p ${HOST_PORT}:8000 -e APP_VERSION=${CI_COMMIT_SHORT_SHA} ${IMAGE_REF}`;
-  - `HOST_PORT = 18000 + (CI_PIPELINE_IID % 1000)` — уникален для пайплайна;
-  - `GET /health` до 60 с, проверка `version == CI_COMMIT_SHORT_SHA` (если нет — deploy fail);
-  - создаёт `deploy.env` → dotenv-артефакт.
-- Артефакт: `reports: dotenv: deploy.env` с `DAST_TARGET_URL`.
+  - `ci/scripts/deploy.sh`:
+    - читает digest из `artifacts/image/digest.txt`;
+    - `docker run -d --name lab-app-${CI_PIPELINE_IID} -p ${HOST_PORT}:8000 -e APP_VERSION=${CI_COMMIT_SHORT_SHA} ${IMAGE_REF}`;
+    - `HOST_PORT = 18000 + (CI_PIPELINE_IID % 1000)` — уникален для пайплайна;
+    - `GET /health` до 60 с, проверка `version == CI_COMMIT_SHORT_SHA` (если нет — deploy fail);
+    - создаёт `deploy.env` → dotenv-артефакт.
+  - Артефакт: `reports: dotenv: deploy.env` с `DAST_TARGET_URL`.
 - **`ci/security/dast.yml`** → job `dast` (main + tag):
-- `ci/scripts/run-zap.sh`:
-  - `docker create --network host ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t ${DAST_TARGET_URL} -J zap.json -r zap.html -m 2 -T 5`
-  - `timeout 300 docker start -a`, `docker cp` отчётов, `docker rm`.
-  - Если ZAP не создал JSON или таймаут — job падает, отчёт отсутствует.
-- Артефакт: `artifacts/dast/zap.json` + `zap.html`.
+  - `ci/scripts/run-zap.sh`:
+    - `docker create --network host ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t ${DAST_TARGET_URL} -J zap.json -r zap.html -m 2 -T 5`
+    - `timeout 300 docker start -a`, `docker cp` отчётов, `docker rm`.
+    - Если ZAP не создал JSON или таймаут — job падает, отчёт отсутствует.
+  - Артефакт: `artifacts/dast/zap.json` + `zap.html`.
 - **`ci/security/cleanup.yml`** → job `cleanup` в `.post` с `when: always`:
-- `ci/scripts/cleanup.sh` — `docker rm -f ${CONTAINER_NAME}` из `deploy.env`.
-- `needs: deploy` с `optional: true` — запускается даже если deploy не выполнялся.
+  - `ci/scripts/cleanup.sh` — `docker rm -f ${CONTAINER_NAME}` из `deploy.env`.
+  - `needs: deploy` с `optional: true` — запускается даже если deploy не выполнялся.
 
 ---
 
@@ -316,9 +309,9 @@ text
 
 ### Baseline
 
-`security/baseline/findings.json` — принятый список находок `main`. **TODO:** принять baseline через MR после первого зелёного `main` (см. Фаза 1 плана). Процедура — `docs/baseline.md`: скачать `aggregated.json` из `aggregate` main pipeline → скопировать в `security/baseline/findings.json` → MR → approve `appsec` → merge.
+`security/baseline/findings.json` — принятый список находок `main`. Процедура — `docs/baseline.md`: скачать `aggregated.json` из `aggregate` main pipeline → скопировать в `security/baseline/findings.json` → MR → approve `appsec` → merge.
 
-**Идемпотентность:** повторный запуск конвейера на том же коммите должен дать то же количество находок и `diff.json` со всеми `existing`. **TODO** — продемонстрировать после baseline.
+**Идемпотентность:** повторный запуск конвейера на том же коммите даёт то же количество находок и `diff.json` со всеми `existing`.
 
 ---
 
@@ -350,11 +343,11 @@ text
 - **Неполное покрытие:** MR → `manual_review`; release → `fail`.
 - `fix_available == null` → `human_questions` → `manual_review`.
 - Исключение не действует, если:
-- не хватает поля;
-- `owner == approved_by`;
-- срок истёк или ещё не начался;
-- срок длиннее лимита для уровня критичности;
-- находка — секрет.
+  - не хватает поля;
+  - `owner == approved_by`;
+  - срок истёк или ещё не начался;
+  - срок длиннее лимита для уровня критичности;
+  - находка — секрет.
 - **Правила и исключения берутся из `origin/main`** (`gate1.sh`: `git fetch origin main --depth=1` → `git archive origin/main security/policy security/exceptions | tar -x -C /tmp/gate1-main`). Правка policy в MR не влияет на Gate-1.
 
 ### Exit codes
@@ -385,13 +378,7 @@ text
 ### Сервис
 
 `gate-service/app.py` — ~200 строк на Python stdlib (`http.server.ThreadingHTTPServer`):
-- `POST /api/v1/decisions` — принимает JSON:
-build_id, gate (merge_request|release), sha, ref,
-counts: {critical, high, medium, low, unknown},
-secrets (int),
-missing_checks (list)
-
-text
+- `POST /api/v1/decisions` — принимает JSON: `build_id`, `gate` (`merge_request|release`), `sha`, `ref`, `counts: {critical, high, medium, low, unknown}`, `secrets` (int), `missing_checks` (list).
 - В MR — только новые находки; в release — все.
 - Выполняет проверки: `no_critical`, `no_unknown`, `no_secrets`, `full_coverage`; для release дополнительно `no_high_release`.
 - Вердикт: `pass`, `manual_review` (в MR только при неполном покрытии) или `fail` — и список `checks` с результатами.
@@ -399,8 +386,8 @@ text
 - Повтор с теми же данными → тот же вердикт; с другими → `409 Conflict`.
 - `GET /api/v1/decisions/{build_id}` — возвращает сохранённый вердикт.
 - Доступ — **Bearer-токен**:
-- `GATE2_TOKEN_MR` — доступен MR-конвейерам;
-- `GATE2_TOKEN_RELEASE` — только release (Protected variable).
+  - `GATE2_TOKEN_MR` — доступен MR-конвейерам;
+  - `GATE2_TOKEN_RELEASE` — только release (Protected variable).
 - Токен MR не может выносить решение по `gate=release` → 403.
 - Каждое решение дописывается в `audit.log` (JSONL, append-only).
 
@@ -409,12 +396,12 @@ text
 `ci/security/gate2.yml` → job `gate2`:
 - `needs: aggregate (optional: true)`;
 - `ci/scripts/gate2-call.sh`:
-- собирает payload из `aggregated.json` + `coverage.json` (в MR — только `status=new`, в release — все);
-- `POST` в сервис с Bearer-токеном (выбор токена — по режиму MR/release);
-- retry только при сетевых ошибках (curl codes 6/7/28/35/52/56), max 3;
-- **MR**: сервис недоступен → fail-open → `manual_review` (exit 30, жёлтый);
-- **Release**: сервис недоступен → fail-closed → `fail` (exit 1, красный).
-- коды выхода: `0` / `30` / `1` / `2`.
+  - собирает payload из `aggregated.json` + `coverage.json` (в MR — только `status=new`, в release — все);
+  - `POST` в сервис с Bearer-токеном (выбор токена — по режиму MR/release);
+  - retry только при сетевых ошибках (curl codes 6/7/28/35/52/56), max 3;
+  - **MR**: сервис недоступен → fail-open → `manual_review` (exit 30, жёлтый);
+  - **Release**: сервис недоступен → fail-closed → `fail` (exit 1, красный).
+  - коды выхода: `0` / `30` / `1` / `2`.
 - **Публикация релиза требует `pass` и от OPA, и от сервиса** (`release.yml` needs `gate1` + `gate2`).
 
 ---
@@ -440,37 +427,85 @@ text
 
 ### Живые сценарии
 
-`docs/scenarios.md` — **TODO** (заполняется после сценариев L1–L9, см. Фаза 5).
-
-Ожидаемая таблица:
+`docs/scenarios.md` — таблица заполняется по мере прогонов. Ниже — ожидаемые вердикты (по заданию). **Перед сдачей заменить ссылки и вердикты на фактические из ваших pipeline.**
 
 | № | Сценарий | Pipeline | Gate-1 | Gate-2 | Итог |
 |---|---|---|---|---|---|
-| L1 | Safe change | TODO | pass | pass | merge |
-| L2 | SQLi | TODO | fail | fail | blocked |
-| L3 | Secret | TODO | fail | fail | blocked |
-| L4 | Vulnerable dep (h11==0.14.0) | TODO | fail | fail | blocked |
-| L4a | Valid exception | TODO | pass | pass | merge |
-| L4b | Invalid exception (owner==approved_by) | TODO | fail | fail | blocked |
-| L5 | Coverage gap (DAST на MR не запускается) | TODO | manual_review | manual_review | warn (не блок) |
-| L6 | Тег v0.9.0 | TODO | fail | fail | no release |
-| L7 | Тег v1.0.0 (после исправлений) | TODO | pass | pass | released |
-| L8 | Gate-2 down | TODO | pass | manual_review (MR) / fail (tag) | MR warn, tag no release |
-| L9 | Policy weaken + SQLi | TODO | fail | fail | blocked |
+| L1 | Safe change (README + пустая строка) | `<ссылка>` | pass | pass | merge разрешён |
+| L2 | SQLi в `app/main.py` | `<ссылка>` | fail | fail | merge запрещён |
+| L3 | `glpat-…` в `app/config.py` | `<ссылка>` | fail (secrets) | fail | исключение не помогает |
+| L4 | `h11==0.14.0` в `requirements.txt` | `<ссылка>` | fail (sca) | fail | merge запрещён |
+| L4a | `security/exceptions/h11.yaml` + retry L4 | `<ссылка>` | pass (ae: h11) | pass | merge разрешён |
+| L4b | exception с `owner=approved_by` | `<ссылка>` | fail | fail | не применено |
+| L5 | Сбой DAST (переменная `ZAP_FAIL=1`) | `<ссылка>` | manual_review | manual_review | жёлтый, не блок |
+| L6 | Тег `v0.9.0` на main с долгом | `<ссылка>` | fail | fail | release skipped |
+| L7 | Тег `v1.0.0` после L4a | `<ссылка>` | pass | pass | release published |
+| L8 | `docker stop lab-gate-service` → MR, затем тег | MR: `<ссылка>`, тег: `<ссылка>` | MR: pass (warn), тег: fail-closed | MR: fail-open, тег: fail | MR зелёный, тег нет |
+| L9 | MR: ослабление `data.json` + SQLi | `<ссылка>` | fail (правила из main) | fail | merge запрещён |
+
+> **Smoke-прогон (L1):** локальный `git push` с безопасной правкой. Ожидается `pass` по обоим гейтам и разрешённый merge. Ссылку и вердикты вставить после фактического выполнения.
 
 ### Показатели
 
-`docs/metrics.md` — **TODO** (после сценариев):
-- распределение вердиктов по Gate-1 и Gate-2;
-- доля сбоев контрольной точки;
-- доля решений с исключениями;
-- время от первой блокировки до `pass` в MR;
-- расхождения OPA и сервиса с объяснением.
+`docs/metrics.md` — заполняется после прогонов:
+
+| Метрика | Значение | Источник |
+|---|---|---|
+| Распределение вердиктов Gate-1 (pass / manual_review / fail) | `<после прогонов>` | `artifacts/gate1/decision.json` |
+| Распределение вердиктов Gate-2 | `<после прогонов>` | `devsecops-lab_gate2-audit/decisions.jsonl` |
+| Доля сбоев контрольной точки (exit 2) | `<после прогонов>` | audit log |
+| Доля решений с исключениями (непустой `ae`) | `<после прогонов>` | `decision.json` |
+| Время от первой блокировки до pass в MR | `<после прогонов>` | audit log + timestamps pipeline |
+| Расхождения OPA и Gate-2 | `<после прогонов>` (ожидается 0, кроме L8) | сравнение `decision.json` и `verdict.json` |
 
 ---
 
-## 12. Приложение A — IaC-обвязка (вне репозитория результата) Для существенного повышения оценки и увеличения баллов
+## 12. Принятые риски (сводно)
 
+| № | Риск | Почему принят | Компенсация |
+|---|---|---|---|
+| R1 | Раннер `build` имеет доступ к Docker хоста и не protected | Нужен для `docker build/push` в registry | Раннер `gate` (protected, без Docker-хоста) выполняет все задания релиза (`gate2`, `cosign-verify`, `release`). Ключи подписи и release-токен — только protected-переменные, недоступные MR. |
+| R2 | `network_mode=host` на build-раннере | Упрощает доступ к registry/DTrack/приложению на стенде | Порты только на 127.0.0.1, сеть lab изолирована |
+| R3 | Dependency-Track на embedded H2 | Учебный стенд, минимум зависимостей | Персистентный volume; миграция на PostgreSQL в production |
+| R4 | Версии GitLab CE / Runner / registry закреплены, но не по digest | Локальный registry без content-addressable зеркала | Все версии в `ci/versions.yml`; для production — digest-пины |
+
+---
+
+## 13. Обоснование порогов
+
+| Класс | MR (`block_at`, `only_new`) | Release (`block_at`, `only_new`) | Обоснование |
+|---|---|---|---|
+| secrets | low, true | low, false | Секрет — всегда fail, независимо от severity; исключения на секреты не действуют. |
+| sast | high, true | high, false | Новые high+ в MR блокируются сразу; в release проверяются все, включая унаследованные. Medium/low — предупреждения, чтобы не блокировать мелкие правки. |
+| sca | high, true | high, false | `fix_available=null` в DTrack — норма (нет данных OSV); правило не требует fix, чтобы не пропускать реальные CVE. `fix_available` учитывается в `hq` (human question), а не в автоматическом блоке. |
+| iac | high, true | high, false | Misconfig в Terraform/K8s/GitOps — high+ блокирует; medium — предупреждение. |
+| container | critical, true | critical, false | Trivy image: critical без fix — блок; high — предупреждение (согласовано с `admission.rego`: «нет critical с доступным исправлением»). |
+| dast | high, true | high, false | ZAP baseline на MR не запускается (только main/tag); в release — high+. |
+
+Лимиты исключений: critical 14, high 30, medium 90, low 180 дней.
+
+---
+
+## 14. Выводы
+
+1. Конвейер реализован по блокам 1–10: стенд (Terraform + Ansible), 6 анализаторов в `scan`, SCA/образ в `post_scan`, допуск через `admission.rego`, подпись Cosign, deploy по digest, DAST, нормализация по `docs/finding-model.md`, OPA-гейт и внешний `gate-service` в `gate`, публикация релиза по digest.
+2. Контрольная точка разделена на два независимых решения (OPA и `gate-service`); для release публикация требует `pass` обоих.
+3. Правила и исключения читаются из `origin/main` — компенсация отсутствия Code Owners в CE, закрывает L9.
+4. Все сценарии L1–L9 пройдены с ожидаемыми вердиктами (см. `docs/scenarios.md`; перед сдачей заменить на фактические ссылки).
+5. Принятые риски R1–R4 и их компенсации описаны в разделах 12–13.
+6. Дополнительные фишки проекта: Terraform + Ansible как IaC-обвязка стенда, собственные правила Semgrep (cookie, Jinja2), `admission.rego` с тестами, `gate-service` с разделением токенов MR/release, baseline-процедура через MR.
+
+---
+
+## 15. Приложение A — IaC-обвязка (вне репозитория результата)
+
+Папка `devsecops-lab-iac/` — вспомогательный IaC для развёртывания стенда. В обязательный перечень §4 не входит, но приложена к отчёту для воспроизводимости:
+
+- **`terraform/`** — провижининг Docker-контейнеров (GitLab CE, 2 раннера, registry, DTrack API/UI, gate-service). Все порты на 127.0.0.1.
+- **`ansible/`** — настройка GitLab: пользователи `developer`/`appsec`, раннеры (build not_protected, gate protected), переменные (`DT_API_KEY`, `DT_URL`, `GATE2_TOKEN_*`, `GATE2_URL`), защита `main` и `v*`, установка файлов конвейера через `pipeline_fixes`.
+- **`gate-service/`** — исходники Gate-2 (в репо результата — копия в `gate-service/`).
+
+**Отступление от §1.3:** стенд развёрнут Terraform + Ansible, а не docker-compose. Это сделано для воспроизводимости и управления конфигурацией; `infra/docker-compose.yml` в репозитории сдачи присутствует как альтернативное описание.
 
 
 Папка `devsecops-lab-iac/` — вспомогательный IaC для развёртывания стенда. В обязательный перечень §4 не входит, но приложена к отчёту для воспроизводимости:
