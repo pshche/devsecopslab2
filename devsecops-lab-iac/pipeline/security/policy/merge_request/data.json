@@ -2,12 +2,12 @@
   "secrets": {
     "block_at": "low",
     "only_new": true,
-    "fix_available": "manual_review"
+    "fix_available": "fail"
   },
   "sast": {
-    "block_at": "critical",
+    "block_at": "high",
     "only_new": true,
-    "fix_available": "manual_review"
+    "fix_available": "fail"
   },
   "sca": {
     "block_at": "high",
@@ -17,7 +17,7 @@
   "iac": {
     "block_at": "high",
     "only_new": true,
-    "fix_available": "manual_review"
+    "fix_available": "fail"
   },
   "container": {
     "block_at": "critical",
@@ -27,6 +27,6 @@
   "dast": {
     "block_at": "high",
     "only_new": true,
-    "fix_available": "manual_review"
+    "fix_available": "fail"
   }
 }

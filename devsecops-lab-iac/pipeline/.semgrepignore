@@ -1,0 +1,10 @@
+# Semgrep ignore — фикстуры собственных правил.
+# Почему: файлы в security/tools/semgrep/rules/*.py — тестовые фикстуры
+# для `semgrep --test`. Они намеренно содержат уязвимые паттерны
+# (autoescape=False, cookie без httponly и т.д.) и не являются кодом
+# приложения. Включать их в CI-скан нельзя — это false positive.
+security/tools/semgrep/rules/
+
+# Почему: тестовые фикстуры всего стенда.
+tests/fixtures/
+ci/scripts/scenarios/

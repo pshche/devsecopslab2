@@ -4,6 +4,10 @@ useDefault = true
 [allowlist]
 description = "lab allowlist"
 paths = [
+  # Почему: тестовые фикстуры. Сценарий L3 намеренно добавляет
+  # фейковый glpat-токен для проверки gitleaks. Файлы не содержат
+  # реальных секретов.
+  '''ci/scripts/scenarios/.*''',
   '''tests/fixtures/.*''',
   '''docs/.*\.md''',
 ]
