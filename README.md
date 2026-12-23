@@ -501,21 +501,11 @@
 
 Папка `devsecops-lab-iac/` — вспомогательный IaC для развёртывания стенда. В обязательный перечень §4 не входит, но приложена к отчёту для воспроизводимости:
 
-- **`terraform/`** — провижининг Docker-контейнеров (GitLab CE, 2 раннера, registry, DTrack API/UI, gate-service). Все порты на 127.0.0.1.
-- **`ansible/`** — настройка GitLab: пользователи `developer`/`appsec`, раннеры (build not_protected, gate protected), переменные (`DT_API_KEY`, `DT_URL`, `GATE2_TOKEN_*`, `GATE2_URL`), защита `main` и `v*`, установка файлов конвейера через `pipeline_fixes`.
-- **`gate-service/`** — исходники Gate-2 (в репо результата — копия в `gate-service/`).
-
-**Отступление от §1.3:** стенд развёрнут Terraform + Ansible, а не docker-compose. Это сделано для воспроизводимости и управления конфигурацией; `infra/docker-compose.yml` в репозитории сдачи присутствует как альтернативное описание.
-
-
-Папка `devsecops-lab-iac/` — вспомогательный IaC для развёртывания стенда. В обязательный перечень §4 не входит, но приложена к отчёту для воспроизводимости:
-
 - **`terraform/`** — Terraform-провижининг Docker-контейнеров (GitLab CE, 2 раннера, registry, DTrack API/UI, gate-service). Все порты на 127.0.0.1.
 - **`ansible/`** — настройка GitLab: пользователи `developer`/`appsec`, раннеры (build not_protected, gate protected), переменные (`DT_API_KEY`, `DT_URL`, `GATE2_TOKEN_*`, `GATE2_URL`), защита `main` и `v*`, установка файлов конвейера через `pipeline_fixes`.
 - **`gate-service/`** — исходники Gate-2 (в репо результата — копия в `gate-service/`).
 
-**Отступление от §1.3:** стенд развёрнут Terraform + Ansible, а не docker-compose
-
+**Отступление от §1.3:** стенд развёрнут с помощью Terraform + Ansible
 
 перед запуском (так как проект учебный, здесь это все показанно)
 
@@ -528,10 +518,9 @@ export GATE2_TOKEN_RELEASE="79214a00f775c83d0f8635527e9b31150f83e1aad783a508"
 export  MR="9f7bc5e436bd6baf758613f2b960b688c0fb080e246b271b"
 export  REL="79214a00f775c83d0f8635527e9b31150f83e1aad783a508"
 
-или можно
+Затем скрипты terraform и ansible
 
 можно сгенерить и положить свои
 
-
-далее необходимо сгенерить smoke git push (локально)
+далее необходимо сгенерить smoke git push (локально) для запуска MR
 
